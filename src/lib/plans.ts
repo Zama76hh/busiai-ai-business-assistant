@@ -1,0 +1,151 @@
+export type PlanTier = "free" | "hustler" | "growth" | "empire";
+
+export interface Plan {
+  tier: PlanTier;
+  name: string;
+  price: number; // ZAR per month
+  tagline: string;
+  repliesLimit: number | null; // null = unlimited
+  menuItemsLimit: number | null;
+  whatsappNumbers: number;
+  staffLogins: number;
+  features: string[];
+  cta: string;
+  button: "plan-free" | "plan-outline" | "plan-solid" | "plan-dark";
+  paystackProduct: string | null;
+  popular?: boolean;
+}
+
+export const PLANS: Plan[] = [
+  {
+    tier: "free",
+    name: "Free",
+    price: 0,
+    tagline: "Forever, but limited",
+    repliesLimit: 50,
+    menuItemsLimit: 10,
+    whatsappNumbers: 1,
+    staffLogins: 0,
+    features: [
+      "50 replies total (lifetime)",
+      "10 menu items max",
+      "1 WhatsApp number",
+      '"Powered by busiAI Free" watermark on replies',
+      "No orders page",
+    ],
+    cta: "Start free",
+    button: "plan-free",
+    paystackProduct: null,
+  },
+  {
+    tier: "hustler",
+    name: "Hustler",
+    price: 100,
+    tagline: "For the spaza or kota shop making R500/day",
+    repliesLimit: 400,
+    menuItemsLimit: 50,
+    whatsappNumbers: 1,
+    staffLogins: 0,
+    features: [
+      "400 replies / month",
+      "50 menu items",
+      "1 WhatsApp number",
+      "No watermark",
+      "Basic orders page",
+      "Stats: today only",
+    ],
+    cta: "Start R100 plan",
+    button: "plan-outline",
+    paystackProduct: "busiAI Hustler R100",
+  },
+  {
+    tier: "growth",
+    name: "Growth",
+    price: 199,
+    tagline: "Busy shop? This is the one.",
+    repliesLimit: 1200,
+    menuItemsLimit: null,
+    whatsappNumbers: 2,
+    staffLogins: 0,
+    features: [
+      "1,200 replies / month",
+      "Unlimited menu items",
+      "2 WhatsApp numbers",
+      "Full orders page + stats",
+      "AI ON / OFF toggle",
+    ],
+    cta: "Start R199 plan",
+    button: "plan-solid",
+    paystackProduct: "busiAI Growth R199",
+    popular: true,
+  },
+  {
+    tier: "empire",
+    name: "Empire",
+    price: 399,
+    tagline: "Many shops, many hands",
+    repliesLimit: 4000,
+    menuItemsLimit: null,
+    whatsappNumbers: 5,
+    staffLogins: 3,
+    features: [
+      "4,000 replies / month",
+      "5 numbers + 3 staff logins",
+      "Export orders to Excel",
+      "Priority WhatsApp support",
+    ],
+    cta: "Start R399 plan",
+    button: "plan-dark",
+    paystackProduct: "busiAI Empire R399",
+  },
+];
+
+export const getPlan = (tier: PlanTier): Plan =>
+  PLANS.find((p) => p.tier === tier) ?? (PLANS[0] as Plan);
+
+export const formatRand = (n: number) => `R${Math.round(n).toLocaleString("en-ZA")}`;
+
+/** Paystack checkout links — replace with the real payment links once generated. */
+export const PAYSTACK_LINKS: Record<Exclude<PlanTier, "free">, string> = {
+  hustler: "https://paystack.com/pay/busiai-hustler-r100",
+  growth: "https://paystack.com/pay/busiai-growth-r199",
+  empire: "https://paystack.com/pay/busiai-empire-r399",
+};
+
+export const KOTA_PRICE = 35;
+export const AVG_ORDER_VALUE = 35;
+
+/** Profit story for a plan: 1 extra kota per day covers it many times over. */
+export function profitStory(tier: PlanTier) {
+  const plan = getPlan(tier);
+  const monthly = KOTA_PRICE * 30; // R1050
+  const profit = monthly - plan.price;
+  return {
+    monthly,
+    profit,
+    text:
+      plan.price === 0
+        ? `If AI gets you 1 extra Kota per day (R${KOTA_PRICE}), that's ${formatRand(monthly)}/month — for free.`
+        : `If AI gets you 1 extra Kota per day (R${KOTA_PRICE}), you make ${formatRand(monthly)}/month — you pay ${formatRand(plan.price)}, profit ${formatRand(profit)}.`,
+  };
+}
+
+/**
+ * checkFreeLimit: has the free plan hit its lifetime cap, and how much money
+ * did after-hours messages likely cost the shop?
+ */
+export function checkFreeLimit(input: {
+  plan: PlanTier;
+  repliesUsed: number;
+  repliesLimit: number | null;
+  afterHoursMessages: number;
+}) {
+  const limitHit =
+    input.repliesLimit !== null && input.repliesUsed >= input.repliesLimit;
+  const lost = input.afterHoursMessages * AVG_ORDER_VALUE;
+  const lostMoneyText =
+    input.afterHoursMessages > 0
+      ? `You had ${input.afterHoursMessages} customer${input.afterHoursMessages === 1 ? "" : "s"} message after 8pm — est. lost ${formatRand(lost)}. R100 plan would have captured them.`
+      : "Customers who message after 8pm get no reply on Free. R100 plan would capture them.";
+  return { limitHit, isFree: input.plan === "free", lost, lostMoneyText };
+}
