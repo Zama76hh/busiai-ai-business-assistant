@@ -133,7 +133,7 @@ function Dashboard() {
         {/* Header */}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-sm text-muted-foreground">Howzit 👋</p>
+            <p className="text-sm text-muted-foreground">Howzit, sharp sharp</p>
             <h1 className="text-3xl font-extrabold">{b.name}</h1>
           </div>
           <span
