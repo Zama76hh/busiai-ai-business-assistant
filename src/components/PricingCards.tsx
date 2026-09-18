@@ -35,7 +35,7 @@ function PlanCard({
   plan: Plan;
   index: number;
   current: boolean;
-  checkout?: boolean;
+  checkout?: boolean | undefined;
 }) {
   const popular = plan.popular;
   const href = plan.tier === "free" ? null : PAYSTACK_LINKS[plan.tier];
