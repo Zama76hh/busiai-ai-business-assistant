@@ -1,0 +1,347 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { Download, Lock, MessageSquare, Plus, Sparkles, TrendingUp } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { SiteHeader } from "@/components/SiteHeader";
+import { PricingCards } from "@/components/PricingCards";
+import { UpgradeModal } from "@/components/UpgradeModal";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { Progress } from "@/components/ui/progress";
+import { checkFreeLimit, formatRand, getPlan, profitStory, type PlanTier } from "@/lib/plans";
+import { cn } from "@/lib/utils";
+import type { Tables } from "@/integrations/supabase/types";
+
+export const Route = createFileRoute("/_authenticated/dashboard")({
+  head: () => ({
+    meta: [
+      { title: "Dashboard — busiAI" },
+      { name: "description", content: "Your busiAI shop dashboard: replies, menu, orders and plan." },
+      { property: "og:title", content: "Dashboard — busiAI" },
+      { property: "og:description", content: "Replies, menu, orders and plan." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: Dashboard,
+});
+
+type Business = Tables<"businesses">;
+type MenuItem = Tables<"menu_items">;
+type Order = Tables<"orders">;
+
+async function fetchBusiness(userId: string): Promise<Business> {
+  const { data, error } = await supabase.from("businesses").select("*").eq("owner_id", userId).maybeSingle();
+  if (error) throw error;
+  if (data) return data;
+  const { data: created, error: insErr } = await supabase
+    .from("businesses")
+    .insert({ owner_id: userId })
+    .select("*")
+    .single();
+  if (insErr) throw insErr;
+  return created;
+}
+
+function Dashboard() {
+  const { user } = Route.useRouteContext();
+  const qc = useQueryClient();
+  const [showUpgrade, setShowUpgrade] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+
+  const business = useQuery({ queryKey: ["business", user.id], queryFn: () => fetchBusiness(user.id) });
+  const menu = useQuery({
+    queryKey: ["menu", business.data?.id],
+    enabled: !!business.data,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("menu_items").select("*").eq("business_id", business.data!.id).order("created_at");
+      if (error) throw error;
+      return data;
+    },
+  });
+  const orders = useQuery({
+    queryKey: ["orders", business.data?.id],
+    enabled: !!business.data,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("orders").select("*").eq("business_id", business.data!.id).order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const update = useMutation({
+    mutationFn: async (patch: Partial<Business>) => {
+      const { error } = await supabase.from("businesses").update(patch).eq("id", business.data!.id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["business"] }),
+  });
+
+  const b = business.data;
+  const limit = b ? checkFreeLimit({ plan: b.plan, repliesUsed: b.replies_used, repliesLimit: b.replies_limit, afterHoursMessages: b.after_hours_messages }) : null;
+
+  useEffect(() => {
+    if (limit?.isFree && limit.limitHit && !dismissed) setShowUpgrade(true);
+  }, [limit?.isFree, limit?.limitHit, dismissed]);
+
+  if (business.isLoading || !b) {
+    return (
+      <div className="min-h-screen">
+        <SiteHeader />
+        <p className="p-8 text-center text-muted-foreground">Loading your shop…</p>
+      </div>
+    );
+  }
+
+  const plan = getPlan(b.plan);
+  const tier: PlanTier = b.plan;
+  const rank: Record<PlanTier, number> = { free: 0, hustler: 1, growth: 2, empire: 3 };
+  const atLeast = (t: PlanTier) => rank[tier] >= rank[t];
+  const used = b.replies_used;
+  const cap = b.replies_limit;
+  const pct = cap ? Math.min(100, (used / cap) * 100) : 0;
+  const atCap = cap !== null && used >= cap;
+  const story = profitStory(tier);
+
+  async function simulateReply() {
+    if (atCap) {
+      if (tier === "free") setShowUpgrade(true);
+      return;
+    }
+    const hour = new Date().getHours();
+    const patch: Partial<Business> = { replies_used: used + 1 };
+    if (hour >= 20 || hour < 6) patch.after_hours_messages = b!.after_hours_messages + 1;
+    await update.mutateAsync(patch);
+    // every 3rd reply becomes an order in this demo
+    if ((used + 1) % 3 === 0 && menu.data?.length) {
+      const item = menu.data[Math.floor(Math.random() * menu.data.length)]!;
+      await supabase.from("orders").insert({ business_id: b!.id, items: `1× ${item.name}`, total_zar: item.price_zar, customer_phone: "07x xxx xxxx" });
+      qc.invalidateQueries({ queryKey: ["orders"] });
+    }
+  }
+
+  const today = new Date().toDateString();
+  const todaysOrders = (orders.data ?? []).filter((o) => new Date(o.created_at).toDateString() === today);
+  const sum = (list: Order[]) => list.reduce((s, o) => s + Number(o.total_zar), 0);
+
+  return (
+    <div className="min-h-screen">
+      <SiteHeader />
+      <main className="mx-auto max-w-6xl space-y-6 px-4 py-8">
+        {/* Header */}
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-sm text-muted-foreground">Howzit 👋</p>
+            <h1 className="text-3xl font-extrabold">{b.name}</h1>
+          </div>
+          <span
+            className={cn(
+              "rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide",
+              tier === "free" ? "bg-muted text-muted-foreground" : "bg-primary text-primary-foreground",
+            )}
+          >
+            {plan.name} plan · {formatRand(plan.price)}/mo
+          </span>
+        </div>
+
+        {/* Free limit warning */}
+        {tier === "free" && limit && (
+          <div className={cn("rounded-2xl border p-4 text-sm", limit.limitHit ? "border-destructive/40 bg-destructive/10" : "border-accent/50 bg-accent/15")}>
+            <p className="font-semibold">{limit.limitHit ? "Free replies finished." : `${cap! - used} free replies left (lifetime).`}</p>
+            <p className="mt-1 text-muted-foreground">{limit.lostMoneyText}</p>
+            <Button size="sm" className="mt-3" onClick={() => setShowUpgrade(true)}>
+              See upgrade options
+            </Button>
+          </div>
+        )}
+
+        {/* Top cards */}
+        <div className="grid gap-4 md:grid-cols-3">
+          <section className="rounded-3xl border bg-card p-5 shadow-card">
+            <div className="flex items-center justify-between">
+              <h2 className="flex items-center gap-2 font-bold"><MessageSquare className="size-4 text-primary" /> Replies</h2>
+              <span className="text-xs text-muted-foreground">{tier === "free" ? "lifetime" : "this month"}</span>
+            </div>
+            <p className="mt-3 font-display text-4xl font-extrabold">
+              {used}
+              <span className="text-lg text-muted-foreground"> / {cap ?? "∞"}</span>
+            </p>
+            {cap !== null && <Progress value={pct} className="mt-3 h-2" />}
+            <Button className="mt-4 w-full" variant={atCap ? "plan-free" : "default"} onClick={simulateReply} disabled={update.isPending}>
+              {atCap ? "Limit reached" : "Simulate a customer reply"}
+            </Button>
+            {tier === "free" && (
+              <p className="mt-3 rounded-xl bg-muted p-2 text-center text-[11px] text-muted-foreground">
+                Every reply ends with: “Powered by busiAI Free”
+              </p>
+            )}
+          </section>
+
+          <section className="rounded-3xl border bg-card p-5 shadow-card">
+            <h2 className="flex items-center gap-2 font-bold"><Sparkles className="size-4 text-primary" /> AI auto-replies</h2>
+            <div className="mt-4 flex items-center justify-between rounded-2xl bg-secondary p-3">
+              <span className="text-sm font-semibold">{b.ai_enabled ? "ON — replying 24/7" : "OFF — you reply manually"}</span>
+              <Switch
+                checked={b.ai_enabled}
+                disabled={!atLeast("growth")}
+                onCheckedChange={(v) => update.mutate({ ai_enabled: v })}
+              />
+            </div>
+            {!atLeast("growth") && (
+              <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"><Lock className="size-3" /> ON/OFF toggle unlocks on Growth (R199)</p>
+            )}
+            <p className="mt-4 text-xs text-muted-foreground">
+              WhatsApp: {b.whatsapp_number ?? "not set"} · {plan.whatsappNumbers} number{plan.whatsappNumbers > 1 ? "s" : ""} on your plan
+            </p>
+          </section>
+
+          <section className="rounded-3xl bg-ink p-5 text-ink-foreground">
+            <h2 className="flex items-center gap-2 font-bold"><TrendingUp className="size-4 text-accent" /> Your profit math</h2>
+            <p className="mt-3 text-sm text-ink-foreground/85">{story.text}</p>
+            {tier === "free" && (
+              <p className="mt-3 text-xs text-ink-foreground/60">On Hustler: {profitStory("hustler").text}</p>
+            )}
+          </section>
+        </div>
+
+        {/* Menu + Orders */}
+        <div className="grid gap-4 lg:grid-cols-2">
+          <MenuSection business={b} items={menu.data ?? []} limit={plan.menuItemsLimit} onUpgrade={() => setShowUpgrade(true)} />
+
+          <section className="relative overflow-hidden rounded-3xl border bg-card p-5 shadow-card">
+            <div className="flex items-center justify-between">
+              <h2 className="font-bold">Orders</h2>
+              {atLeast("empire") && (
+                <Button size="sm" variant="outline" onClick={() => exportCsv(orders.data ?? [])}>
+                  <Download /> Excel
+                </Button>
+              )}
+            </div>
+            <div className={cn("mt-4 space-y-2", tier === "free" && "pointer-events-none select-none blur-sm")}>
+              {(tier === "free" ? demoOrders : (orders.data ?? [])).slice(0, atLeast("growth") ? 20 : 5).map((o) => (
+                <div key={o.id} className="flex items-center justify-between rounded-xl bg-secondary px-3 py-2 text-sm">
+                  <span>{o.items}</span>
+                  <span className="font-semibold">{formatRand(Number(o.total_zar))}</span>
+                </div>
+              ))}
+              {tier !== "free" && !orders.data?.length && (
+                <p className="text-sm text-muted-foreground">No orders yet. Simulate a few replies.</p>
+              )}
+            </div>
+            {tier === "free" && (
+              <div className="absolute inset-0 grid place-items-center bg-background/40">
+                <div className="rounded-2xl border bg-card p-4 text-center shadow-card">
+                  <Lock className="mx-auto size-5 text-muted-foreground" />
+                  <p className="mt-2 text-sm font-semibold">Orders page is on paid plans</p>
+                  <Button size="sm" className="mt-3" onClick={() => setShowUpgrade(true)}>Unlock from R100</Button>
+                </div>
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* Stats */}
+        {tier !== "free" && (
+          <section className="rounded-3xl border bg-card p-5 shadow-card">
+            <h2 className="font-bold">Stats {tier === "hustler" && <span className="text-xs font-normal text-muted-foreground">· today only on Hustler</span>}</h2>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <Stat label="Orders today" value={String(todaysOrders.length)} />
+              <Stat label="Sales today" value={formatRand(sum(todaysOrders))} />
+              {atLeast("growth") ? (
+                <Stat label="All-time sales" value={formatRand(sum(orders.data ?? []))} />
+              ) : (
+                <div className="rounded-2xl bg-muted p-4 text-xs text-muted-foreground"><Lock className="mb-1 size-3" /> Weekly & all-time stats on Growth</div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* Plans */}
+        <section className="pt-6">
+          <h2 className="text-2xl font-extrabold">Change plan</h2>
+          <p className="mb-10 text-sm text-muted-foreground">Payments are handled securely by Paystack.</p>
+          <div className="lg:px-6"><PricingCards currentPlan={tier} checkout /></div>
+        </section>
+      </main>
+
+      <UpgradeModal
+        open={showUpgrade}
+        onOpenChange={(o) => { setShowUpgrade(o); if (!o) setDismissed(true); }}
+        lostMoneyText={limit?.lostMoneyText ?? ""}
+      />
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-2xl bg-secondary p-4">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="font-display text-2xl font-extrabold">{value}</p>
+    </div>
+  );
+}
+
+const demoOrders: Order[] = [1, 2, 3, 4].map((i) => ({
+  id: String(i), business_id: "", customer_phone: null, items: "1× Kota", total_zar: 35, status: "new", created_at: new Date().toISOString(),
+}));
+
+function exportCsv(list: Order[]) {
+  const rows = [["Date", "Items", "Total (R)", "Status"], ...list.map((o) => [o.created_at, o.items, String(o.total_zar), o.status])];
+  const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = "busiai-orders.csv";
+  a.click();
+}
+
+function MenuSection({ business, items, limit, onUpgrade }: { business: Business; items: MenuItem[]; limit: number | null; onUpgrade: () => void }) {
+  const qc = useQueryClient();
+  const [name, setName] = useState("");
+  const [price, setPrice] = useState("");
+  const full = limit !== null && items.length >= limit;
+
+  const add = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from("menu_items").insert({ business_id: business.id, name, price_zar: Number(price) || 0 });
+      if (error) throw error;
+    },
+    onSuccess: () => { setName(""); setPrice(""); qc.invalidateQueries({ queryKey: ["menu"] }); },
+  });
+  const remove = useMutation({
+    mutationFn: async (id: string) => { const { error } = await supabase.from("menu_items").delete().eq("id", id); if (error) throw error; },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["menu"] }),
+  });
+
+  return (
+    <section className="rounded-3xl border bg-card p-5 shadow-card">
+      <div className="flex items-center justify-between">
+        <h2 className="font-bold">Menu</h2>
+        <span className="text-xs text-muted-foreground">{items.length} / {limit ?? "∞"} items</span>
+      </div>
+      <form
+        className="mt-4 flex gap-2"
+        onSubmit={(e) => { e.preventDefault(); if (full) return onUpgrade(); if (name.trim()) add.mutate(); }}
+      >
+        <Input placeholder="Kota with polony" value={name} onChange={(e) => setName(e.target.value)} />
+        <Input placeholder="R" className="w-20" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />
+        <Button type="submit" size="icon" variant={full ? "plan-free" : "default"} aria-label="Add item"><Plus /></Button>
+      </form>
+      {full && <p className="mt-2 text-xs text-muted-foreground">Menu full for your plan — upgrade for more items.</p>}
+      <ul className="mt-4 divide-y">
+        {items.map((m) => (
+          <li key={m.id} className="flex items-center justify-between py-2 text-sm">
+            <span>{m.name}</span>
+            <span className="flex items-center gap-3">
+              <span className="font-semibold">{formatRand(Number(m.price_zar))}</span>
+              <button className="text-xs text-muted-foreground hover:text-destructive" onClick={() => remove.mutate(m.id)}>remove</button>
+            </span>
+          </li>
+        ))}
+        {!items.length && <li className="py-2 text-sm text-muted-foreground">Add your first item so the AI knows what you sell.</li>}
+      </ul>
+    </section>
+  );
+}
