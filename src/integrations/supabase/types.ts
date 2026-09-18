@@ -14,7 +14,154 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      businesses: {
+        Row: {
+          after_hours_messages: number
+          ai_enabled: boolean
+          created_at: string
+          id: string
+          name: string
+          owner_id: string
+          plan: Database["public"]["Enums"]["plan_tier"]
+          replies_limit: number | null
+          replies_used: number
+          updated_at: string
+          whatsapp_number: string | null
+        }
+        Insert: {
+          after_hours_messages?: number
+          ai_enabled?: boolean
+          created_at?: string
+          id?: string
+          name?: string
+          owner_id: string
+          plan?: Database["public"]["Enums"]["plan_tier"]
+          replies_limit?: number | null
+          replies_used?: number
+          updated_at?: string
+          whatsapp_number?: string | null
+        }
+        Update: {
+          after_hours_messages?: number
+          ai_enabled?: boolean
+          created_at?: string
+          id?: string
+          name?: string
+          owner_id?: string
+          plan?: Database["public"]["Enums"]["plan_tier"]
+          replies_limit?: number | null
+          replies_used?: number
+          updated_at?: string
+          whatsapp_number?: string | null
+        }
+        Relationships: []
+      }
+      menu_items: {
+        Row: {
+          available: boolean
+          business_id: string
+          created_at: string
+          id: string
+          name: string
+          price_zar: number
+        }
+        Insert: {
+          available?: boolean
+          business_id: string
+          created_at?: string
+          id?: string
+          name: string
+          price_zar?: number
+        }
+        Update: {
+          available?: boolean
+          business_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+          price_zar?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "menu_items_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orders: {
+        Row: {
+          business_id: string
+          created_at: string
+          customer_phone: string | null
+          id: string
+          items: string
+          status: string
+          total_zar: number
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          customer_phone?: string | null
+          id?: string
+          items: string
+          status?: string
+          total_zar?: number
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          customer_phone?: string | null
+          id?: string
+          items?: string
+          status?: string
+          total_zar?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plans: {
+        Row: {
+          menu_items_limit: number | null
+          name: string
+          paystack_product: string | null
+          price_zar: number
+          replies_limit: number | null
+          staff_logins: number
+          tier: Database["public"]["Enums"]["plan_tier"]
+          whatsapp_numbers: number
+        }
+        Insert: {
+          menu_items_limit?: number | null
+          name: string
+          paystack_product?: string | null
+          price_zar: number
+          replies_limit?: number | null
+          staff_logins?: number
+          tier: Database["public"]["Enums"]["plan_tier"]
+          whatsapp_numbers: number
+        }
+        Update: {
+          menu_items_limit?: number | null
+          name?: string
+          paystack_product?: string | null
+          price_zar?: number
+          replies_limit?: number | null
+          staff_logins?: number
+          tier?: Database["public"]["Enums"]["plan_tier"]
+          whatsapp_numbers?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +170,7 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      plan_tier: "free" | "hustler" | "growth" | "empire"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +297,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      plan_tier: ["free", "hustler", "growth", "empire"],
+    },
   },
 } as const
