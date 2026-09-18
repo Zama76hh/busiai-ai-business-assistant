@@ -100,7 +100,8 @@ export const PLANS: Plan[] = [
   },
 ];
 
-export const getPlan = (tier: PlanTier): Plan => PLANS.find((p) => p.tier === tier) ?? PLANS[0];
+export const getPlan = (tier: PlanTier): Plan =>
+  PLANS.find((p) => p.tier === tier) ?? (PLANS[0] as Plan);
 
 export const formatRand = (n: number) => `R${Math.round(n).toLocaleString("en-ZA")}`;
 
