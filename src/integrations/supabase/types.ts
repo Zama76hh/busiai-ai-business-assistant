@@ -14,14 +14,44 @@ export type Database = {
   }
   public: {
     Tables: {
+      business_types: {
+        Row: {
+          item_noun: string
+          name: string
+          name_zu: string
+          slug: string
+          sort_order: number
+        }
+        Insert: {
+          item_noun: string
+          name: string
+          name_zu: string
+          slug: string
+          sort_order?: number
+        }
+        Update: {
+          item_noun?: string
+          name?: string
+          name_zu?: string
+          slug?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
       businesses: {
         Row: {
           after_hours_messages: number
           ai_enabled: boolean
+          ai_language: string
+          business_type: string | null
           created_at: string
           id: string
+          is_open: boolean
+          location: string | null
           name: string
+          onboarded_at: string | null
           owner_id: string
+          owner_name: string | null
           plan: Database["public"]["Enums"]["plan_tier"]
           replies_limit: number | null
           replies_used: number
@@ -31,10 +61,16 @@ export type Database = {
         Insert: {
           after_hours_messages?: number
           ai_enabled?: boolean
+          ai_language?: string
+          business_type?: string | null
           created_at?: string
           id?: string
+          is_open?: boolean
+          location?: string | null
           name?: string
+          onboarded_at?: string | null
           owner_id: string
+          owner_name?: string | null
           plan?: Database["public"]["Enums"]["plan_tier"]
           replies_limit?: number | null
           replies_used?: number
@@ -44,23 +80,38 @@ export type Database = {
         Update: {
           after_hours_messages?: number
           ai_enabled?: boolean
+          ai_language?: string
+          business_type?: string | null
           created_at?: string
           id?: string
+          is_open?: boolean
+          location?: string | null
           name?: string
+          onboarded_at?: string | null
           owner_id?: string
+          owner_name?: string | null
           plan?: Database["public"]["Enums"]["plan_tier"]
           replies_limit?: number | null
           replies_used?: number
           updated_at?: string
           whatsapp_number?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "businesses_business_type_fkey"
+            columns: ["business_type"]
+            isOneToOne: false
+            referencedRelation: "business_types"
+            referencedColumns: ["slug"]
+          },
+        ]
       }
       menu_items: {
         Row: {
           available: boolean
           business_id: string
           created_at: string
+          detail: string | null
           id: string
           name: string
           price_zar: number
@@ -69,6 +120,7 @@ export type Database = {
           available?: boolean
           business_id: string
           created_at?: string
+          detail?: string | null
           id?: string
           name: string
           price_zar?: number
@@ -77,6 +129,7 @@ export type Database = {
           available?: boolean
           business_id?: string
           created_at?: string
+          detail?: string | null
           id?: string
           name?: string
           price_zar?: number
