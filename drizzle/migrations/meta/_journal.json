@@ -8,6 +8,13 @@
       "when": 1789772170818,
       "tag": "0000_create_busiai_core",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1789820890227,
+      "tag": "0001_add_business_types",
+      "breakpoints": true
     }
   ]
 }

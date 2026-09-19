@@ -23,7 +23,7 @@ function PricingPage() {
       <SiteHeader />
       <main className="mx-auto max-w-6xl px-4 py-14">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-bold uppercase tracking-widest text-primary">Responsible pricing</p>
+          <p className="text-sm font-bold uppercase tracking-widest text-ink">Responsible pricing</p>
           <h1 className="mt-2 text-4xl font-extrabold sm:text-5xl">
             Even the smallest spaza in Hibiscus Coast can afford it.
           </h1>

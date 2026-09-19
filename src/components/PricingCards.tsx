@@ -82,7 +82,7 @@ function PlanCard({
           <span className="pb-1 text-sm text-muted-foreground">/month</span>
         </div>
         {popular && (
-          <p className="mt-2 text-xs font-semibold text-primary">
+          <p className="mt-2 text-xs font-semibold text-ink">
             3× the replies of Hustler for only R99 more
           </p>
         )}
@@ -90,7 +90,7 @@ function PlanCard({
       <ul className="mt-5 flex-1 space-y-2 text-sm">
         {plan.features.map((f) => (
           <li key={f} className="flex gap-2">
-            <Check className={cn("mt-0.5 size-4 shrink-0", popular ? "text-primary" : "text-muted-foreground")} />
+            <Check className={cn("mt-0.5 size-4 shrink-0", popular ? "text-ink" : "text-muted-foreground")} />
             <span>{f}</span>
           </li>
         ))}

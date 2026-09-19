@@ -161,7 +161,7 @@ function Dashboard() {
         <div className="grid gap-4 md:grid-cols-3">
           <section className="rounded-3xl border bg-card p-5 shadow-card">
             <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-2 font-bold"><MessageSquare className="size-4 text-primary" /> Replies</h2>
+              <h2 className="flex items-center gap-2 font-bold"><MessageSquare className="size-4 text-ink" /> Replies</h2>
               <span className="text-xs text-muted-foreground">{tier === "free" ? "lifetime" : "this month"}</span>
             </div>
             <p className="mt-3 font-display text-4xl font-extrabold">
@@ -180,7 +180,7 @@ function Dashboard() {
           </section>
 
           <section className="rounded-3xl border bg-card p-5 shadow-card">
-            <h2 className="flex items-center gap-2 font-bold"><Sparkles className="size-4 text-primary" /> AI auto-replies</h2>
+            <h2 className="flex items-center gap-2 font-bold"><Sparkles className="size-4 text-ink" /> AI auto-replies</h2>
             <div className="mt-4 flex items-center justify-between rounded-2xl bg-secondary p-3">
               <span className="text-sm font-semibold">{b.ai_enabled ? "ON — replying 24/7" : "OFF — you reply manually"}</span>
               <Switch

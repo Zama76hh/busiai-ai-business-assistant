@@ -8,10 +8,12 @@ import { Button } from "@/components/ui/button";
 export function Logo() {
   return (
     <Link to="/" className="flex items-center gap-2 font-display text-xl font-extrabold">
-      <span className="grid size-8 place-items-center rounded-xl bg-primary text-primary-foreground">
+      <span className="grid size-8 place-items-center rounded-xl bg-ink text-primary">
         <MessageCircle className="size-4" />
       </span>
-      busi<span className="text-primary">AI</span>
+      <span>
+        busi<span className="rounded-md bg-primary px-1 text-primary-foreground">AI</span>
+      </span>
     </Link>
   );
 }
