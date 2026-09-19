@@ -28,7 +28,7 @@ function Index() {
 
       <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-12 lg:grid-cols-2 lg:pt-20">
         <div className="animate-rise">
-          <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
+          <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-bold text-ink">
             <MessageCircle className="size-3" /> New: Hustler plan, only R100/month
           </span>
           <h1 className="mt-5 text-5xl font-extrabold leading-[1.02] sm:text-6xl">
@@ -58,7 +58,7 @@ function Index() {
           <div className="absolute -bottom-5 left-4 rounded-2xl border bg-card p-3 text-sm shadow-card sm:left-8">
             <p className="text-xs text-muted-foreground">20:47 · customer</p>
             <p className="font-semibold">"Still open? 2 kota special pls"</p>
-            <p className="mt-1 text-xs text-primary">busiAI: Yebo! 2× Special = R60. Collect in 15 min?</p>
+            <p className="mt-1 text-xs text-ink">busiAI: Yebo! 2× Special = R60. Collect in 15 min?</p>
           </div>
         </div>
       </section>
@@ -71,7 +71,7 @@ function Index() {
             { icon: Wallet, title: "Know your money", body: "Sales today, this week, all-time. Simple numbers, no spreadsheets." },
           ].map((f) => (
             <div key={f.title} className="rounded-3xl border bg-card p-6 shadow-card">
-              <f.icon className="size-6 text-primary" />
+              <f.icon className="size-6 text-ink" />
               <h3 className="mt-4 text-lg font-bold">{f.title}</h3>
               <p className="mt-1 text-sm text-muted-foreground">{f.body}</p>
             </div>
@@ -81,7 +81,7 @@ function Index() {
 
       <section id="pricing" className="mx-auto max-w-6xl px-4 py-16">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-bold uppercase tracking-widest text-primary">Pricing</p>
+          <p className="text-sm font-bold uppercase tracking-widest text-ink">Pricing</p>
           <h2 className="mt-2 text-4xl font-extrabold">Priced for the smallest spaza.</h2>
           <p className="mt-3 text-muted-foreground">{hustler.text}</p>
         </div>

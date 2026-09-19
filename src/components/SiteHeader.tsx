@@ -11,7 +11,7 @@ export function Logo() {
       <span className="grid size-8 place-items-center rounded-xl bg-primary text-primary-foreground">
         <MessageCircle className="size-4" />
       </span>
-      busi<span className="text-primary">AI</span>
+      busi<span className="text-ink">AI</span>
     </Link>
   );
 }

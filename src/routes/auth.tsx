@@ -131,7 +131,7 @@ function AuthPage() {
             {mode === "signup" ? "Already have an account? " : "New here? "}
             <button
               type="button"
-              className="font-semibold text-primary underline-offset-4 hover:underline"
+              className="font-semibold text-ink underline-offset-4 hover:underline"
               onClick={() => setMode(mode === "signup" ? "signin" : "signup")}
             >
               {mode === "signup" ? "Sign in" : "Create account"}
