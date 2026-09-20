@@ -388,3 +388,76 @@ function MenuSection({ business, items, limit, onUpgrade }: { business: Business
     </section>
   );
 }
+
+function AiReplyCard({ business }: { business: Business }) {
+  const type = getBusinessType(business.business_type);
+  const generate = useServerFn(generateCustomerReply);
+  const [question, setQuestion] = useState("");
+  const [reply, setReply] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  const ask = useMutation({
+    mutationFn: async (q: string) => generate({ data: { question: q } }),
+    onSuccess: (res) => setReply(res.reply),
+  });
+
+  return (
+    <section className="rounded-3xl border bg-card p-5 shadow-card">
+      <h2 className="flex items-center gap-2 font-bold">
+        <Wand2 className="size-4 text-ink" /> Write a reply for me
+      </h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Paste what the customer asked. busiAI answers using your own {type.itemNoun.toLowerCase()}, prices and your
+        open/closed status.
+      </p>
+
+      <form
+        className="mt-4 space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const q = question.trim();
+          if (!q) return;
+          setReply("");
+          setCopied(false);
+          ask.mutate(q);
+        }}
+      >
+        <Textarea
+          rows={3}
+          placeholder={type.demoQuestion}
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+        />
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={ask.isPending || !question.trim()}>
+            {ask.isPending ? "Thinking…" : "Generate reply"}
+          </Button>
+          <Button type="button" variant="outline" onClick={() => setQuestion(type.demoQuestion)}>
+            Use an example
+          </Button>
+        </div>
+      </form>
+
+      {ask.isError && (
+        <p className="mt-3 text-sm text-destructive">{(ask.error as Error).message}</p>
+      )}
+
+      {reply && (
+        <div className="mt-4 rounded-2xl bg-secondary p-4">
+          <p className="whitespace-pre-wrap text-sm">{reply}</p>
+          <Button
+            size="sm"
+            variant="outline"
+            className="mt-3"
+            onClick={() => {
+              navigator.clipboard.writeText(reply);
+              setCopied(true);
+            }}
+          >
+            <Copy /> {copied ? "Copied" : "Copy"}
+          </Button>
+        </div>
+      )}
+    </section>
+  );
+}
