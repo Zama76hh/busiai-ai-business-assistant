@@ -55,6 +55,7 @@ export type Database = {
           plan: Database["public"]["Enums"]["plan_tier"]
           replies_limit: number | null
           replies_used: number
+          slug: string | null
           updated_at: string
           whatsapp_number: string | null
         }
@@ -74,6 +75,7 @@ export type Database = {
           plan?: Database["public"]["Enums"]["plan_tier"]
           replies_limit?: number | null
           replies_used?: number
+          slug?: string | null
           updated_at?: string
           whatsapp_number?: string | null
         }
@@ -93,6 +95,7 @@ export type Database = {
           plan?: Database["public"]["Enums"]["plan_tier"]
           replies_limit?: number | null
           replies_used?: number
+          slug?: string | null
           updated_at?: string
           whatsapp_number?: string | null
         }
@@ -220,7 +223,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      make_shop_slug: { Args: { _id: string; _name: string }; Returns: string }
     }
     Enums: {
       plan_tier: "free" | "hustler" | "growth" | "empire"

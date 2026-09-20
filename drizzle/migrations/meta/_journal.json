@@ -15,6 +15,13 @@
       "when": 1789820890227,
       "tag": "0001_add_business_types",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1789916014503,
+      "tag": "0002_add_shop_slug_public_chat",
+      "breakpoints": true
     }
   ]
 }
