@@ -1,18 +1,23 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
-import { Download, Lock, MessageSquare, Plus, Sparkles, TrendingUp } from "lucide-react";
+import { Copy, Download, Lock, MessageSquare, Plus, Power, Sparkles, TrendingUp, Wand2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/SiteHeader";
 import { PricingCards } from "@/components/PricingCards";
 import { UpgradeModal } from "@/components/UpgradeModal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Progress } from "@/components/ui/progress";
+import { generateCustomerReply } from "@/lib/ai-reply.functions";
+import { getBusinessType } from "@/lib/business-types";
 import { checkFreeLimit, formatRand, getPlan, profitStory, type PlanTier } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 import type { Tables } from "@/integrations/supabase/types";
+
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -146,6 +151,41 @@ function Dashboard() {
           </span>
         </div>
 
+        {/* Open / closed */}
+        <section
+          className={cn(
+            "flex flex-wrap items-center justify-between gap-4 rounded-3xl border-2 p-5",
+            b.is_open ? "border-primary bg-primary/10" : "border-foreground/30 bg-muted",
+          )}
+        >
+          <div className="flex items-center gap-3">
+            <span
+              className={cn(
+                "grid size-11 place-items-center rounded-2xl",
+                b.is_open ? "bg-primary text-primary-foreground" : "bg-foreground text-background",
+              )}
+            >
+              <Power className="size-5" />
+            </span>
+            <div>
+              <p className="font-display text-xl font-extrabold">
+                {b.is_open ? "You are OPEN — uvulile" : "You are CLOSED — uvaliwe"}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {b.is_open
+                  ? "Customers get prices and order confirmations with a collection time."
+                  : "Customers still get prices, but the AI says you're closed and takes the order for later."}
+              </p>
+            </div>
+          </div>
+          <Switch
+            aria-label="Open or closed"
+            checked={b.is_open}
+            onCheckedChange={(v) => update.mutate({ is_open: v })}
+          />
+        </section>
+
+
         {/* Free limit warning */}
         {tier === "free" && limit && (
           <div className={cn("rounded-2xl border p-4 text-sm", limit.limitHit ? "border-destructive/40 bg-destructive/10" : "border-accent/50 bg-accent/15")}>
@@ -206,9 +246,12 @@ function Dashboard() {
           </section>
         </div>
 
+        <AiReplyCard business={b} />
+
         {/* Menu + Orders */}
         <div className="grid gap-4 lg:grid-cols-2">
           <MenuSection business={b} items={menu.data ?? []} limit={plan.menuItemsLimit} onUpgrade={() => setShowUpgrade(true)} />
+
 
           <section className="relative overflow-hidden rounded-3xl border bg-card p-5 shadow-card">
             <div className="flex items-center justify-between">
@@ -342,6 +385,79 @@ function MenuSection({ business, items, limit, onUpgrade }: { business: Business
         ))}
         {!items.length && <li className="py-2 text-sm text-muted-foreground">Add your first item so the AI knows what you sell.</li>}
       </ul>
+    </section>
+  );
+}
+
+function AiReplyCard({ business }: { business: Business }) {
+  const type = getBusinessType(business.business_type);
+  const generate = useServerFn(generateCustomerReply);
+  const [question, setQuestion] = useState("");
+  const [reply, setReply] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  const ask = useMutation({
+    mutationFn: async (q: string) => generate({ data: { question: q } }),
+    onSuccess: (res) => setReply(res.reply),
+  });
+
+  return (
+    <section className="rounded-3xl border bg-card p-5 shadow-card">
+      <h2 className="flex items-center gap-2 font-bold">
+        <Wand2 className="size-4 text-ink" /> Write a reply for me
+      </h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Paste what the customer asked. busiAI answers using your own {type.itemNoun.toLowerCase()}, prices and your
+        open/closed status.
+      </p>
+
+      <form
+        className="mt-4 space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const q = question.trim();
+          if (!q) return;
+          setReply("");
+          setCopied(false);
+          ask.mutate(q);
+        }}
+      >
+        <Textarea
+          rows={3}
+          placeholder={type.demoQuestion}
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+        />
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={ask.isPending || !question.trim()}>
+            {ask.isPending ? "Thinking…" : "Generate reply"}
+          </Button>
+          <Button type="button" variant="outline" onClick={() => setQuestion(type.demoQuestion)}>
+            Use an example
+          </Button>
+        </div>
+      </form>
+
+      {ask.isError && (
+        <p className="mt-3 text-sm text-destructive">{(ask.error as Error).message}</p>
+      )}
+
+      {reply && (
+        <div className="mt-4 rounded-2xl bg-secondary p-4">
+          <p className="whitespace-pre-wrap text-sm">{reply}</p>
+          <Button
+            size="sm"
+            variant="outline"
+            className="mt-3"
+            onClick={() => {
+              navigator.clipboard.writeText(reply);
+              setCopied(true);
+            }}
+          >
+            <Copy /> {copied ? "Copied" : "Copy"}
+          </Button>
+        </div>
+      )}
     </section>
   );
 }
