@@ -1,0 +1,254 @@
+import { createFileRoute, notFound } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useRef, useState } from "react";
+import { Send, ShoppingBag, MessageCircle } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { getBusinessType } from "@/lib/business-types";
+import {
+  CHAT_LANGUAGES,
+  defaultLangForBusiness,
+  getChatLanguage,
+} from "@/lib/chat-languages";
+import { startCustomerChat, sendCustomerMessage } from "@/lib/customer-chat.functions";
+import { formatRand } from "@/lib/plans";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/s/$slug")({
+  loader: async ({ params }) => {
+    const { data: business, error } = await supabase
+      .from("businesses")
+      .select("id, slug, name, business_type, location, is_open, ai_language")
+      .eq("slug", params.slug)
+      .maybeSingle();
+    if (error) throw error;
+    if (!business) throw notFound();
+    const { data: items } = await supabase
+      .from("menu_items")
+      .select("id, name, price_zar, detail, available")
+      .eq("business_id", business.id)
+      .order("created_at");
+    return { business, items: items ?? [] };
+  },
+  head: ({ loaderData }) => {
+    const name = loaderData?.business.name ?? "Shop";
+    return {
+      meta: [
+        { title: `${name} — order on busiAI` },
+        { name: "description", content: `Chat with ${name} and order straight from your phone. Prices, availability and instant replies.` },
+        { property: "og:title", content: `${name} — order on busiAI` },
+        { property: "og:description", content: `Chat with ${name} and place your order.` },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary" },
+      ],
+    };
+  },
+  component: ShopChat,
+});
+
+type Msg = { id: string; sender: string; body: string; created_at: string };
+
+function ShopChat() {
+  const { business, items } = Route.useLoaderData();
+  const type = getBusinessType(business.business_type);
+  const start = useServerFn(startCustomerChat);
+  const send = useServerFn(sendCustomerMessage);
+
+  const [lang, setLang] = useState(defaultLangForBusiness(business.ai_language));
+  const [threadId, setThreadId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<Msg[]>([]);
+  const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  const [tab, setTab] = useState<"chat" | "menu">("chat");
+  const bottom = useRef<HTMLDivElement>(null);
+
+  // language remembered on the phone
+  useEffect(() => {
+    const saved = localStorage.getItem("busiai-lang");
+    if (saved) setLang(saved);
+  }, []);
+
+  // create / restore the thread
+  useEffect(() => {
+    let cancelled = false;
+    const key = `busiai-thread-${business.slug}`;
+    const existing = localStorage.getItem(key) ?? undefined;
+    start({ data: { slug: business.slug!, lang, threadId: existing } })
+      .then((res) => {
+        if (cancelled) return;
+        localStorage.setItem(key, res.threadId);
+        setThreadId(res.threadId);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [business.slug]);
+
+  // load + live updates
+  useEffect(() => {
+    if (!threadId) return;
+    let active = true;
+    supabase
+      .from("chat_messages")
+      .select("id, sender, body, created_at")
+      .eq("thread_id", threadId)
+      .order("created_at")
+      .then(({ data }) => {
+        if (active && data) setMessages(data as Msg[]);
+      });
+
+    const channel = supabase
+      .channel(`chat-${threadId}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "chat_messages", filter: `thread_id=eq.${threadId}` },
+        (payload) => {
+          const m = payload.new as Msg;
+          setMessages((prev) => (prev.some((p) => p.id === m.id) ? prev : [...prev, m]));
+        },
+      )
+      .subscribe();
+
+    return () => {
+      active = false;
+      supabase.removeChannel(channel);
+    };
+  }, [threadId]);
+
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages.length, sending]);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const body = text.trim();
+    if (!body || !threadId || sending) return;
+    setText("");
+    setSending(true);
+    setMessages((prev) => [
+      ...prev,
+      { id: `local-${Date.now()}`, sender: "customer", body, created_at: new Date().toISOString() },
+    ]);
+    try {
+      await send({ data: { threadId, lang, message: body } });
+    } catch {
+      // realtime / refetch will reconcile
+    } finally {
+      setSending(false);
+      const { data } = await supabase
+        .from("chat_messages")
+        .select("id, sender, body, created_at")
+        .eq("thread_id", threadId)
+        .order("created_at");
+      if (data) setMessages(data as Msg[]);
+    }
+  }
+
+  return (
+    <div className="mx-auto flex min-h-screen max-w-lg flex-col bg-secondary">
+      {/* header */}
+      <header className="sticky top-0 z-10 bg-ink px-4 py-3 text-ink-foreground">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="truncate font-display text-lg font-extrabold">{business.name}</p>
+            <p className="text-xs text-ink-foreground/70">
+              <span className={cn("mr-1 inline-block size-2 rounded-full", business.is_open ? "bg-primary" : "bg-destructive")} />
+              {business.is_open ? "Open now · Sivulile" : "Closed · Sivaliwe"}
+              {business.location ? ` · ${business.location}` : ""}
+            </p>
+          </div>
+          <select
+            aria-label="Language"
+            className="rounded-full bg-ink-foreground/10 px-3 py-1.5 text-xs font-semibold text-ink-foreground"
+            value={lang}
+            onChange={(e) => {
+              setLang(e.target.value);
+              localStorage.setItem("busiai-lang", e.target.value);
+            }}
+          >
+            {CHAT_LANGUAGES.map((l) => (
+              <option key={l.code} value={l.code} className="text-foreground">
+                {l.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="mt-3 grid grid-cols-2 gap-1 rounded-full bg-ink-foreground/10 p-1 text-sm font-semibold">
+          <button
+            className={cn("flex items-center justify-center gap-1 rounded-full py-1.5", tab === "chat" && "bg-primary text-primary-foreground")}
+            onClick={() => setTab("chat")}
+          >
+            <MessageCircle className="size-4" /> Chat
+          </button>
+          <button
+            className={cn("flex items-center justify-center gap-1 rounded-full py-1.5", tab === "menu" && "bg-primary text-primary-foreground")}
+            onClick={() => setTab("menu")}
+          >
+            <ShoppingBag className="size-4" /> {type.itemNoun}
+          </button>
+        </div>
+      </header>
+
+      {tab === "menu" ? (
+        <div className="flex-1 space-y-2 p-4">
+          {items.map((i) => (
+            <button
+              key={i.id}
+              className="flex w-full items-center justify-between rounded-2xl bg-card p-4 text-left shadow-card disabled:opacity-50"
+              disabled={i.available === false}
+              onClick={() => {
+                setTab("chat");
+                setText(`${getChatLanguage(lang).code === "en" ? "I want" : "Ngicela"} 1× ${i.name}`);
+              }}
+            >
+              <span>
+                <span className="block font-semibold">{i.name}</span>
+                {i.detail && <span className="text-xs text-muted-foreground">{i.detail}</span>}
+                {i.available === false && <span className="text-xs text-destructive"> · sold out</span>}
+              </span>
+              <span className="font-display text-lg font-extrabold">{formatRand(Number(i.price_zar))}</span>
+            </button>
+          ))}
+          {!items.length && <p className="text-center text-sm text-muted-foreground">No prices listed yet — just ask in the chat.</p>}
+        </div>
+      ) : (
+        <div className="flex-1 space-y-3 p-4">
+          {messages.map((m) => (
+            <div key={m.id} className={cn("flex", m.sender === "customer" ? "justify-end" : "justify-start")}>
+              <div
+                className={cn(
+                  "max-w-[80%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm shadow-card",
+                  m.sender === "customer"
+                    ? "rounded-br-sm bg-primary text-primary-foreground"
+                    : "rounded-bl-sm bg-card",
+                )}
+              >
+                {m.sender === "owner" && <p className="mb-0.5 text-[11px] font-bold text-muted-foreground">{business.name}</p>}
+                {m.body}
+              </div>
+            </div>
+          ))}
+          {sending && <p className="text-xs text-muted-foreground">typing…</p>}
+          <div ref={bottom} />
+        </div>
+      )}
+
+      <form onSubmit={submit} className="sticky bottom-0 flex gap-2 border-t bg-card p-3">
+        <Input
+          placeholder={getChatLanguage(lang).greet}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          disabled={!threadId}
+        />
+        <Button type="submit" size="icon" aria-label="Send" disabled={!threadId || sending || !text.trim()}>
+          <Send />
+        </Button>
+      </form>
+      <p className="bg-card pb-3 text-center text-[11px] text-muted-foreground">Powered by busiAI</p>
+    </div>
+  );
+}

@@ -1,0 +1,212 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { getBusinessType } from "@/lib/business-types";
+import { getChatLanguage } from "@/lib/chat-languages";
+
+const StartInput = z.object({
+  slug: z.string().min(1).max(120),
+  lang: z.string().min(2).max(5),
+  threadId: z.string().uuid().optional(),
+});
+
+const SendInput = z.object({
+  threadId: z.string().uuid(),
+  lang: z.string().min(2).max(5),
+  message: z.string().min(1).max(1000),
+  customerName: z.string().max(60).optional(),
+});
+
+/** Create (or reuse) a chat thread for a customer visiting a shop link. */
+export const startCustomerChat = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => StartInput.parse(input))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data: business, error } = await supabaseAdmin
+      .from("businesses")
+      .select("id, name, slug, business_type, location, is_open, ai_language")
+      .eq("slug", data.slug)
+      .maybeSingle();
+    if (error) throw error;
+    if (!business) throw new Error("Shop not found.");
+
+    if (data.threadId) {
+      const { data: existing } = await supabaseAdmin
+        .from("chat_threads")
+        .select("id")
+        .eq("id", data.threadId)
+        .eq("business_id", business.id)
+        .maybeSingle();
+      if (existing) {
+        await supabaseAdmin.from("chat_threads").update({ lang: data.lang }).eq("id", existing.id);
+        return { threadId: existing.id, businessId: business.id };
+      }
+    }
+
+    const { data: thread, error: tErr } = await supabaseAdmin
+      .from("chat_threads")
+      .insert({ business_id: business.id, lang: data.lang })
+      .select("id")
+      .single();
+    if (tErr) throw tErr;
+
+    const greet = getChatLanguage(data.lang).greet;
+    await supabaseAdmin.from("chat_messages").insert({
+      thread_id: thread.id,
+      business_id: business.id,
+      sender: "ai",
+      body: `${greet}${business.is_open ? "" : " (Sivaliwe manje / We are closed right now — I can still take your order for later.)"}`,
+      lang: data.lang,
+    });
+
+    return { threadId: thread.id, businessId: business.id };
+  });
+
+/** Customer sends a message; the AI answers with the shop's own prices. */
+export const sendCustomerMessage = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => SendInput.parse(input))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data: thread, error: tErr } = await supabaseAdmin
+      .from("chat_threads")
+      .select("id, business_id")
+      .eq("id", data.threadId)
+      .maybeSingle();
+    if (tErr) throw tErr;
+    if (!thread) throw new Error("Chat not found.");
+
+    const { data: business } = await supabaseAdmin
+      .from("businesses")
+      .select("*")
+      .eq("id", thread.business_id)
+      .single();
+    if (!business) throw new Error("Shop not found.");
+
+    await supabaseAdmin.from("chat_messages").insert({
+      thread_id: thread.id,
+      business_id: business.id,
+      sender: "customer",
+      body: data.message,
+      lang: data.lang,
+    });
+    await supabaseAdmin
+      .from("chat_threads")
+      .update({
+        last_message_at: new Date().toISOString(),
+        lang: data.lang,
+        ...(data.customerName ? { customer_name: data.customerName } : {}),
+      })
+      .eq("id", thread.id);
+
+    if (business.ai_enabled === false) return { reply: null };
+
+    const cap = business.replies_limit;
+    if (cap !== null && business.replies_used >= cap) return { reply: null };
+
+    const apiKey = process.env["LOVABLE_API_KEY"];
+    if (!apiKey) return { reply: null };
+
+    const { data: items } = await supabaseAdmin
+      .from("menu_items")
+      .select("name, price_zar, detail, available")
+      .eq("business_id", business.id)
+      .order("created_at");
+
+    const { data: history } = await supabaseAdmin
+      .from("chat_messages")
+      .select("sender, body")
+      .eq("thread_id", thread.id)
+      .order("created_at", { ascending: true })
+      .limit(20);
+
+    const type = getBusinessType(business.business_type);
+    const list = (items ?? [])
+      .map(
+        (i) =>
+          `- ${i.name}: R${Number(i.price_zar)}${i.detail ? ` (${i.detail})` : ""}${
+            i.available === false ? " — SOLD OUT" : ""
+          }`,
+      )
+      .join("\n");
+    const isOpen = business.is_open !== false;
+    const lang = getChatLanguage(data.lang);
+
+    const system = [
+      `You are the chat assistant for "${business.name}", a ${type.aiRole} in ${business.location ?? "South Africa"}.`,
+      lang.instruction,
+      `The business is currently ${isOpen ? "OPEN" : "CLOSED"}.`,
+      isOpen
+        ? "Confirm the order or booking and give a collection/arrival time."
+        : "Say politely that the business is closed right now, still give prices, and offer to take the order for when it opens. Never promise service right now.",
+      `Only use prices and ${type.itemNoun.toLowerCase()} from this list. If something is not on the list, say you don't have it.`,
+      list ? `Price list:\n${list}` : "The owner has not added prices yet — say you will confirm with the owner.",
+      "Keep replies under 45 words, warm and practical. Plain text only, no markdown.",
+    ].join("\n");
+
+    const conversation = (history ?? [])
+      .map((m) => `${m.sender === "customer" ? "Customer" : m.sender === "owner" ? "Owner" : "Assistant"}: ${m.body}`)
+      .join("\n");
+
+    let replyText = "";
+    try {
+      const res = await fetch("https://ai.gateway.lovable.dev/v1/responses", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Lovable-API-Key": apiKey,
+          "X-Lovable-AIG-SDK": "fetch",
+        },
+        body: JSON.stringify({
+          model: "openai/gpt-6-astra",
+          instructions: system,
+          input: `Conversation so far:\n${conversation}\n\nWrite the assistant's next reply.`,
+          stream: true,
+          reasoning: { effort: "low", summary: "auto" },
+        }),
+      });
+      if (!res.ok || !res.body) throw new Error(`AI error ${res.status}`);
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        for (const line of lines) {
+          if (!line.startsWith("data:")) continue;
+          const payload = line.slice(5).trim();
+          if (!payload || payload === "[DONE]") continue;
+          try {
+            const evt = JSON.parse(payload) as { type?: string; delta?: string };
+            if (evt.type === "response.output_text.delta" && typeof evt.delta === "string") replyText += evt.delta;
+          } catch {
+            // ignore keep-alive frames
+          }
+        }
+      }
+    } catch {
+      return { reply: null };
+    }
+
+    replyText = replyText.trim();
+    if (!replyText) return { reply: null };
+    if (business.plan === "free") replyText += "\n\nPowered by busiAI Free";
+
+    await supabaseAdmin.from("chat_messages").insert({
+      thread_id: thread.id,
+      business_id: business.id,
+      sender: "ai",
+      body: replyText,
+      lang: data.lang,
+    });
+    await supabaseAdmin
+      .from("businesses")
+      .update({ replies_used: business.replies_used + 1 })
+      .eq("id", business.id);
+
+    return { reply: replyText };
+  });
