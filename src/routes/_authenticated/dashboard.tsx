@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/SiteHeader";
 import { PricingCards } from "@/components/PricingCards";
 import { UpgradeModal } from "@/components/UpgradeModal";
+import { ChatInbox, ShareShopCard } from "@/components/ChatInbox";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -245,6 +246,9 @@ function Dashboard() {
             )}
           </section>
         </div>
+
+        <ShareShopCard slug={b.slug ?? null} />
+        <ChatInbox businessId={b.id} />
 
         <AiReplyCard business={b} />
 
