@@ -42,9 +42,16 @@ export function SiteHeader() {
         <Logo />
         <nav className="flex items-center gap-2 sm:gap-4">
           <Link
+            to={signedIn ? "/chats" : "/shops"}
+            className="flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground"
+            activeProps={{ className: "flex items-center gap-1 text-sm font-semibold text-foreground" }}
+          >
+            <MessageCircle className="size-4" /> {signedIn ? "Chats" : "Find a shop"}
+          </Link>
+          <Link
             to="/pricing"
-            className="text-sm font-semibold text-muted-foreground hover:text-foreground"
-            activeProps={{ className: "text-sm font-semibold text-foreground" }}
+            className="hidden text-sm font-semibold text-muted-foreground hover:text-foreground sm:inline"
+            activeProps={{ className: "hidden text-sm font-semibold text-foreground sm:inline" }}
           >
             Pricing
           </Link>
