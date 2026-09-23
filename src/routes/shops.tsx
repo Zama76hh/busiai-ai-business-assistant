@@ -1,0 +1,82 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { MessageCircle, Search } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { SiteHeader } from "@/components/SiteHeader";
+import { Input } from "@/components/ui/input";
+import { getBusinessType } from "@/lib/business-types";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/shops")({
+  head: () => ({
+    meta: [
+      { title: "Find a shop to chat with — busiAI" },
+      { name: "description", content: "Search spazas, salons, laundries and more near you, then chat and order straight from your phone." },
+      { property: "og:title", content: "Find a shop to chat with — busiAI" },
+      { property: "og:description", content: "Search local businesses and chat to order on busiAI." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: ShopsPage,
+});
+
+type Shop = { id: string; slug: string | null; name: string; business_type: string | null; location: string | null; is_open: boolean };
+
+function ShopsPage() {
+  const [q, setQ] = useState("");
+  const [shops, setShops] = useState<Shop[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const t = setTimeout(async () => {
+      setLoading(true);
+      let query = supabase
+        .from("businesses")
+        .select("id, slug, name, business_type, location, is_open")
+        .not("slug", "is", null)
+        .order("name")
+        .limit(50);
+      const term = q.trim().replace(/[%,()]/g, "");
+      if (term) query = query.or(`name.ilike.%${term}%,location.ilike.%${term}%`);
+      const { data } = await query;
+      setShops((data as Shop[]) ?? []);
+      setLoading(false);
+    }, 250);
+    return () => clearTimeout(t);
+  }, [q]);
+
+  return (
+    <div className="min-h-screen bg-background">
+      <SiteHeader />
+      <main className="mx-auto max-w-2xl px-4 py-8">
+        <h1 className="font-display text-3xl font-extrabold">Find a shop</h1>
+        <p className="mt-1 text-muted-foreground">Thola isitolo — search by name or area, then tap to chat.</p>
+        <div className="relative mt-5">
+          <Search className="absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
+          <Input className="h-14 rounded-2xl pl-12 text-base" placeholder="e.g. Kota King or Port Shepstone" value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+        <ul className="mt-5 space-y-2">
+          {shops.map((s) => (
+            <li key={s.id}>
+              <Link to="/s/$slug" params={{ slug: s.slug! }} className="flex items-center justify-between gap-3 rounded-2xl bg-card p-4 shadow-card hover:bg-secondary">
+                <span className="min-w-0">
+                  <span className="block truncate font-display text-lg font-extrabold">{s.name}</span>
+                  <span className="text-sm text-muted-foreground">
+                    <span className={cn("mr-1 inline-block size-2 rounded-full", s.is_open ? "bg-success" : "bg-destructive")} />
+                    {s.is_open ? "Open" : "Closed"} · {getBusinessType(s.business_type).name}
+                    {s.location ? ` · ${s.location}` : ""}
+                  </span>
+                </span>
+                <span className="flex shrink-0 items-center gap-1 rounded-full bg-primary px-3 py-2 text-sm font-bold text-primary-foreground">
+                  <MessageCircle className="size-4" /> Chat
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        {!loading && !shops.length && <p className="mt-8 text-center text-muted-foreground">No shops found. Try another name or area.</p>}
+      </main>
+    </div>
+  );
+}

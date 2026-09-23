@@ -237,6 +237,25 @@ function ShopChat() {
         </div>
       )}
 
+      {tab === "chat" && (
+        <div className="sticky bottom-[65px] flex gap-2 overflow-x-auto bg-secondary px-3 py-2">
+          {[
+            { label: "💰 See prices", action: () => setTab("menu") },
+            { label: "🛒 Place order", text: lang === "en" ? "I want to place an order" : "Ngicela uku-oda" },
+            { label: "🕒 Are you open?", text: lang === "en" ? "Are you open now?" : "Nivulile manje?" },
+            { label: "🙋 Talk to owner", text: lang === "en" ? "I want to talk to the owner please" : "Ngicela ukukhuluma nomnikazi" },
+          ].map((c) => (
+            <button
+              key={c.label}
+              type="button"
+              className="shrink-0 rounded-full border bg-card px-3 py-1.5 text-xs font-semibold"
+              onClick={() => (c.action ? c.action() : setText(c.text!))}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+      )}
       <form onSubmit={submit} className="sticky bottom-0 flex gap-2 border-t bg-card p-3">
         <Input
           placeholder={getChatLanguage(lang).greet}
