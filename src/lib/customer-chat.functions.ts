@@ -55,7 +55,7 @@ export const startCustomerChat = createServerFn({ method: "POST" })
       thread_id: thread.id,
       business_id: business.id,
       sender: "ai",
-      body: `${greet}${business.is_open ? "" : " (Sivaliwe manje / We are closed right now — I can still take your order for later.)"}`,
+      body: `${business.name}: ${greet}${business.is_open ? "" : " (Sivaliwe manje / We are closed right now — I can still take your order for later.)"}`,
       lang: data.lang,
     });
 
@@ -133,7 +133,8 @@ export const sendCustomerMessage = createServerFn({ method: "POST" })
     const lang = getChatLanguage(data.lang);
 
     const system = [
-      `You are the chat assistant for "${business.name}", a ${type.aiRole} in ${business.location ?? "South Africa"}.`,
+      `You are the chat assistant for "${business.name}" in ${business.location ?? "South Africa"} (type of business: ${type.aiRole}).`,
+      `Always call the business "${business.name}". Never call it by its business type (e.g. never "Kota shop", "spaza" or "salon").`,
       lang.instruction,
       `The business is currently ${isOpen ? "OPEN" : "CLOSED"}.`,
       isOpen
