@@ -2,26 +2,23 @@ import { useEffect, useState } from "react";
 import { MessageCircle } from "lucide-react";
 
 export function SplashScreen() {
-  const [phase, setPhase] = useState<"shown" | "leaving" | "hidden">("shown");
+  const [gone, setGone] = useState(false);
 
+  // CSS owns the fade timing (splash-screen, 2.5s) so the splash always ends
+  // on schedule even while the JS bundle is still loading. React just cleans up.
   useEffect(() => {
-    const leaveTimer = setTimeout(() => setPhase("leaving"), 1700);
-    const hideTimer = setTimeout(() => setPhase("hidden"), 2300);
-    return () => {
-      clearTimeout(leaveTimer);
-      clearTimeout(hideTimer);
-    };
+    const t = setTimeout(() => setGone(true), 2600);
+    return () => clearTimeout(t);
   }, []);
 
-  if (phase === "hidden") return null;
+  if (gone) return null;
 
   return (
     <div
       aria-hidden
-      className={`splash fixed inset-0 z-[100] flex flex-col items-center justify-center bg-ink ${
-        phase === "leaving" ? "splash-leave" : "splash-enter"
-      }`}
+      className="splash splash-enter fixed inset-0 z-[100] flex flex-col items-center justify-center bg-ink"
     >
+
       <div className="flex animate-splash-pop flex-col items-center">
         <span className="grid size-20 place-items-center rounded-3xl bg-primary shadow-glow">
           <MessageCircle className="size-10 text-primary-foreground" />
