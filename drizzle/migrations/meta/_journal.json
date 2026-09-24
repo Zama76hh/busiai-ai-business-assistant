@@ -29,6 +29,13 @@
       "when": 1789987979546,
       "tag": "0003_customer_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1790242006807,
+      "tag": "0004_ozow_payments",
+      "breakpoints": true
     }
   ]
 }
