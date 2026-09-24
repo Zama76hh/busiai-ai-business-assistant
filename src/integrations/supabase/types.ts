@@ -56,6 +56,8 @@ export type Database = {
           replies_limit: number | null
           replies_used: number
           slug: string | null
+          subscription_expiry: string | null
+          subscription_status: string
           updated_at: string
           whatsapp_number: string | null
         }
@@ -76,6 +78,8 @@ export type Database = {
           replies_limit?: number | null
           replies_used?: number
           slug?: string | null
+          subscription_expiry?: string | null
+          subscription_status?: string
           updated_at?: string
           whatsapp_number?: string | null
         }
@@ -96,6 +100,8 @@ export type Database = {
           replies_limit?: number | null
           replies_used?: number
           slug?: string | null
+          subscription_expiry?: string | null
+          subscription_status?: string
           updated_at?: string
           whatsapp_number?: string | null
         }
@@ -258,6 +264,47 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "orders_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payments: {
+        Row: {
+          amount: number
+          business_id: string
+          created_at: string
+          id: string
+          ozow_transaction_id: string | null
+          plan: Database["public"]["Enums"]["plan_tier"]
+          status: string
+          transaction_reference: string
+        }
+        Insert: {
+          amount: number
+          business_id: string
+          created_at?: string
+          id?: string
+          ozow_transaction_id?: string | null
+          plan: Database["public"]["Enums"]["plan_tier"]
+          status?: string
+          transaction_reference: string
+        }
+        Update: {
+          amount?: number
+          business_id?: string
+          created_at?: string
+          id?: string
+          ozow_transaction_id?: string | null
+          plan?: Database["public"]["Enums"]["plan_tier"]
+          status?: string
+          transaction_reference?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_business_id_fkey"
             columns: ["business_id"]
             isOneToOne: false
             referencedRelation: "businesses"
