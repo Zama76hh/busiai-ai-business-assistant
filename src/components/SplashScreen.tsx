@@ -1,22 +1,12 @@
 import { useEffect, useState } from "react";
 import { MessageCircle } from "lucide-react";
 
-const SEEN_KEY = "busiai-splash-seen";
-
 export function SplashScreen() {
-  const [phase, setPhase] = useState<"hidden" | "shown" | "leaving">("hidden");
+  const [phase, setPhase] = useState<"shown" | "leaving" | "hidden">("shown");
 
   useEffect(() => {
-    let leaveTimer: ReturnType<typeof setTimeout>;
-    let hideTimer: ReturnType<typeof setTimeout>;
-
-    if (sessionStorage.getItem(SEEN_KEY)) return;
-
-    setPhase("shown");
-    sessionStorage.setItem(SEEN_KEY, "1");
-    leaveTimer = setTimeout(() => setPhase("leaving"), 1900);
-    hideTimer = setTimeout(() => setPhase("hidden"), 2500);
-
+    const leaveTimer = setTimeout(() => setPhase("leaving"), 1700);
+    const hideTimer = setTimeout(() => setPhase("hidden"), 2300);
     return () => {
       clearTimeout(leaveTimer);
       clearTimeout(hideTimer);
