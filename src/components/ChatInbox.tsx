@@ -19,7 +19,7 @@ export function ShareShopCard({ slug }: { slug: string | null }) {
       <div className="rounded-2xl bg-background p-3">{origin && <QRCodeSVG value={url} size={128} />}</div>
       <div className="min-w-0 flex-1">
         <h2 className="font-display text-xl font-extrabold">Your shop link</h2>
-        <p className="text-sm text-muted-foreground">Print the QR or share the link. Customers chat and order here — no WhatsApp needed.</p>
+        <p className="text-sm text-muted-foreground">Print the QR or share the link. Customers chat and order here.</p>
         <p className="mt-2 truncate rounded-xl bg-secondary px-3 py-2 text-sm font-semibold">{url}</p>
         <div className="mt-2 flex gap-2">
           <Button size="sm" onClick={() => navigator.clipboard.writeText(url)}><Copy /> Copy link</Button>

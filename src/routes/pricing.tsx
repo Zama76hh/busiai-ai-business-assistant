@@ -7,7 +7,7 @@ export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
       { title: "Pricing — busiAI | From R0 to R399/month" },
-      { name: "description", content: "Free forever, Hustler R100, Growth R199 (most popular) and Empire R399. WhatsApp AI replies priced for spaza and kota shops." },
+      { name: "description", content: "Free forever, Hustler R100, Growth R199 (most popular) and Empire R399. AI customer replies priced for spaza and kota shops." },
       { property: "og:title", content: "busiAI pricing — R100 entry plan" },
       { property: "og:description", content: "Free, Hustler R100, Growth R199, Empire R399. One chip sale covers it." },
       { property: "og:type", content: "website" },
@@ -28,7 +28,7 @@ function PricingPage() {
             Even the smallest spaza in Hibiscus Coast can afford it.
           </h1>
           <p className="mt-4 text-muted-foreground">
-            1 chip sale = covered. Pick the plan that matches how busy your WhatsApp gets.
+            1 chip sale = covered. Pick the plan that matches how busy your shop chat gets.
           </p>
         </div>
         <div className="mt-16 lg:px-6">

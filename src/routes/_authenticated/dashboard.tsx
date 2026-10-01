@@ -234,7 +234,7 @@ function Dashboard() {
               <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"><Lock className="size-3" /> ON/OFF toggle unlocks on Growth (R199)</p>
             )}
             <p className="mt-4 text-xs text-muted-foreground">
-              WhatsApp: {b.whatsapp_number ?? "not set"} · {plan.whatsappNumbers} number{plan.whatsappNumbers > 1 ? "s" : ""} on your plan
+              Phone: {b.whatsapp_number ?? "not set"} · {plan.whatsappNumbers} number{plan.whatsappNumbers > 1 ? "s" : ""} on your plan
             </p>
           </section>
 

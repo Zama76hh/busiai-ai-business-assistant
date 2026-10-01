@@ -18,7 +18,7 @@ export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
       { title: "Sign in — busiAI" },
-      { name: "description", content: "Sign in or create your busiAI account and put your WhatsApp replies on autopilot." },
+      { name: "description", content: "Sign in or create your busiAI account and put your customer replies on autopilot." },
       { property: "og:title", content: "Sign in — busiAI" },
       { property: "og:description", content: "Sign in or create your busiAI account." },
       { property: "og:type", content: "website" },
@@ -107,7 +107,7 @@ function AuthPage() {
                     <Input id="shop" placeholder="Mama Thandi's Kota" value={shopName} onChange={(e) => setShopName(e.target.value)} />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="wa">WhatsApp number</Label>
+                    <Label htmlFor="wa">Phone number</Label>
                     <Input id="wa" placeholder="071 234 5678" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} />
                   </div>
                 </>

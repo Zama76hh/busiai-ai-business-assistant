@@ -4,14 +4,14 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { PricingCards } from "@/components/PricingCards";
 import { Button } from "@/components/ui/button";
 import { profitStory } from "@/lib/plans";
-import heroImg from "@/assets/hero-kota.jpg";
+import heroImg from "@/assets/hero-kota-busiai.jpg";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "busiAI — WhatsApp AI replies for spaza & kota shops, from R100/month" },
-      { name: "description", content: "busiAI answers your customers on WhatsApp 24/7, takes orders and tracks sales. Free to start, Hustler R100, Growth R199, Empire R399." },
-      { property: "og:title", content: "busiAI — your shop never misses a WhatsApp order" },
+      { title: "busiAI — AI customer replies for spaza & kota shops, from R100/month" },
+      { name: "description", content: "busiAI answers your customers in your own busiAI chat 24/7, takes orders and tracks sales. Free to start, Hustler R100, Growth R199, Empire R399." },
+      { property: "og:title", content: "busiAI — your shop never misses an order" },
       { property: "og:description", content: "AI replies for township shops. Free to start, first paid plan only R100/month." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -32,7 +32,7 @@ function Index() {
             <MessageCircle className="size-3" /> New: Hustler plan, only R100/month
           </span>
           <h1 className="mt-5 text-5xl font-extrabold leading-[1.02] sm:text-6xl">
-            Your shop never misses a <span className="text-gradient-green">WhatsApp order</span> again.
+            Your shop never misses a <span className="text-gradient-green">customer order</span> again.
           </h1>
           <p className="mt-5 max-w-lg text-lg text-muted-foreground">
             busiAI replies to customers 24/7, takes kota and chip orders, and shows you what you sold — even after 8pm when you've locked up.
@@ -50,7 +50,7 @@ function Index() {
         <div className="animate-rise relative" style={{ animationDelay: "150ms" }}>
           <img
             src={heroImg}
-            alt="Kota shop owner showing WhatsApp on her phone"
+            alt="Kota shop owner showing the busiAI chat on her phone"
             width={1280}
             height={960}
             className="aspect-[4/3] w-full rounded-3xl object-cover shadow-card"
@@ -67,7 +67,7 @@ function Index() {
         <div className="grid gap-4 sm:grid-cols-3">
           {[
             { icon: Clock, title: "Replies after hours", body: "Customers message at night. busiAI answers, you cash in tomorrow." },
-            { icon: ShoppingBag, title: "Orders in one place", body: "Every WhatsApp order lands on your orders page — no scrolling chats." },
+            { icon: ShoppingBag, title: "Orders in one place", body: "Every chat order lands on your orders page — no scrolling chats." },
             { icon: Wallet, title: "Know your money", body: "Sales today, this week, all-time. Simple numbers, no spreadsheets." },
           ].map((f) => (
             <div key={f.title} className="rounded-3xl border bg-card p-6 shadow-card">

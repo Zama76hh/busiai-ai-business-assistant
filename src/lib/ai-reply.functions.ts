@@ -47,9 +47,10 @@ export const generateCustomerReply = createServerFn({ method: "POST" })
     const isOpen = business.is_open !== false;
 
     const system = [
-      `You are the WhatsApp assistant for "${business.name}", a ${type.aiRole} in ${business.location ?? "South Africa"}.`,
+      `You are the customer chat assistant for "${business.name}", a ${type.aiRole} in ${business.location ?? "South Africa"}.`,
       business.owner_name ? `The owner is ${business.owner_name}.` : "",
       LANGUAGE_RULE[language],
+      "If the customer writes in any other language (any language in the world), reply in that same language.",
       `The business is currently ${isOpen ? "OPEN" : "CLOSED"}.`,
       isOpen
         ? "Confirm the order or booking and give a collection/arrival time."
