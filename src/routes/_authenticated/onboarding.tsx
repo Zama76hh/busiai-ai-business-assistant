@@ -185,7 +185,7 @@ function Onboarding() {
                 <Input id="loc" placeholder="Hibiscus Coast" value={location} onChange={(e) => setLocation(e.target.value)} />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="wa">WhatsApp number</Label>
+                <Label htmlFor="wa">Phone number</Label>
                 <Input id="wa" placeholder="071 234 5678" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} />
               </div>
             </div>

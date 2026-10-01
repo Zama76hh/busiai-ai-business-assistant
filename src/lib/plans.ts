@@ -28,7 +28,7 @@ export const PLANS: Plan[] = [
     features: [
       "50 replies total (lifetime)",
       "10 menu items max",
-      "1 WhatsApp number",
+      "1 business phone number",
       '"Powered by busiAI Free" watermark on replies',
       "No orders page",
     ],
@@ -47,7 +47,7 @@ export const PLANS: Plan[] = [
     features: [
       "400 replies / month",
       "50 menu items",
-      "1 WhatsApp number",
+      "1 business phone number",
       "No watermark",
       "Basic orders page",
       "Stats: today only",
@@ -67,7 +67,7 @@ export const PLANS: Plan[] = [
     features: [
       "1,200 replies / month",
       "Unlimited menu items",
-      "2 WhatsApp numbers",
+      "2 business phone numbers",
       "Full orders page + stats",
       "AI ON / OFF toggle",
     ],
@@ -88,7 +88,7 @@ export const PLANS: Plan[] = [
       "4,000 replies / month",
       "5 numbers + 3 staff logins",
       "Export orders to Excel",
-      "Priority WhatsApp support",
+      "Priority support",
     ],
     cta: "Start R399 plan",
     button: "plan-dark",
