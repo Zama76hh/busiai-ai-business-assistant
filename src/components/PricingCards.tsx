@@ -1,16 +1,19 @@
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PLANS, PAYSTACK_LINKS, formatRand, type Plan, type PlanTier } from "@/lib/plans";
+import { PayShapDialog } from "@/components/PayShapDialog";
+import { PLANS, formatRand, type Plan, type PlanTier } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
 interface Props {
   currentPlan?: PlanTier;
-  /** When set, paid buttons open the Paystack link instead of routing to /auth */
+  /** When set, paid buttons open the PayShap popup instead of routing to /auth */
   checkout?: boolean;
 }
 
 export function PricingCards({ currentPlan, checkout }: Props) {
+  const [paying, setPaying] = useState<Exclude<PlanTier, "free"> | null>(null);
   return (
     <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4 lg:items-center">
       {PLANS.map((plan, i) => (
@@ -20,8 +23,10 @@ export function PricingCards({ currentPlan, checkout }: Props) {
           index={i}
           current={currentPlan === plan.tier}
           checkout={checkout}
+          onPay={setPaying}
         />
       ))}
+      <PayShapDialog tier={paying} onOpenChange={(o) => !o && setPaying(null)} />
     </div>
   );
 }
@@ -31,24 +36,24 @@ function PlanCard({
   index,
   current,
   checkout,
+  onPay,
 }: {
   plan: Plan;
   index: number;
   current: boolean;
   checkout?: boolean | undefined;
+  onPay: (t: Exclude<PlanTier, "free">) => void;
 }) {
   const popular = plan.popular;
-  const href = plan.tier === "free" ? null : PAYSTACK_LINKS[plan.tier];
+  const tier = plan.tier;
 
   const cta = current ? (
     <Button variant="plan-free" className="w-full" disabled>
       Your current plan
     </Button>
-  ) : checkout && href ? (
-    <Button asChild variant={plan.button} size={popular ? "lg" : "default"} className="w-full">
-      <a href={href} target="_blank" rel="noreferrer">
-        {plan.cta}
-      </a>
+  ) : checkout && tier !== "free" ? (
+    <Button variant={plan.button} size={popular ? "lg" : "default"} className="w-full" onClick={() => onPay(tier)}>
+      {plan.cta}
     </Button>
   ) : (
     <Button asChild variant={plan.button} size={popular ? "lg" : "default"} className="w-full">

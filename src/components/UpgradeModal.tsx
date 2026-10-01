@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { PAYSTACK_LINKS } from "@/lib/plans";
+import { PayShapDialog } from "@/components/PayShapDialog";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -12,9 +12,11 @@ interface Props {
 
 export function UpgradeModal({ open, onOpenChange, lostMoneyText }: Props) {
   const [choice, setChoice] = useState<"hustler" | "growth">("growth");
+  const [paying, setPaying] = useState<"hustler" | "growth" | null>(null);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <>
+    <Dialog open={open && !paying} onOpenChange={onOpenChange}>
       <DialogContent className="rounded-3xl sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-2xl font-extrabold">You've used all 50 free replies</DialogTitle>
@@ -50,24 +52,16 @@ export function UpgradeModal({ open, onOpenChange, lostMoneyText }: Props) {
         </div>
 
         <div className="mt-4 grid gap-2">
-          {choice === "growth" ? (
-            <Button asChild variant="plan-solid" size="xl">
-              <a href={PAYSTACK_LINKS.growth} target="_blank" rel="noreferrer">
-                Get Growth — R199/month
-              </a>
-            </Button>
-          ) : (
-            <Button asChild variant="plan-outline" size="lg">
-              <a href={PAYSTACK_LINKS.hustler} target="_blank" rel="noreferrer">
-                Get Hustler — R100/month
-              </a>
-            </Button>
-          )}
+          <Button variant={choice === "growth" ? "plan-solid" : "plan-outline"} size="xl" onClick={() => setPaying(choice)}>
+            {choice === "growth" ? "Get Growth — R199/month" : "Get Hustler — R100/month"} · PayShap
+          </Button>
           <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
             Not now
           </Button>
         </div>
       </DialogContent>
     </Dialog>
+    <PayShapDialog tier={paying} onOpenChange={(o) => !o && setPaying(null)} />
+    </>
   );
 }
