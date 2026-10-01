@@ -91,7 +91,7 @@ function Index() {
       </section>
 
       <footer className="border-t py-8 text-center text-xs text-muted-foreground">
-        busiAI · Made for Hibiscus Coast hustlers · Payments by Paystack
+        busiAI · Made for Hibiscus Coast hustlers · Payments by PayShap
       </footer>
     </div>
   );

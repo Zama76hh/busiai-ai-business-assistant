@@ -308,7 +308,7 @@ function Dashboard() {
         {/* Plans */}
         <section className="pt-6">
           <h2 className="text-2xl font-extrabold">Change plan</h2>
-          <p className="mb-10 text-sm text-muted-foreground">Payments are handled securely by Paystack.</p>
+          <p className="mb-10 text-sm text-muted-foreground">Pay instantly with PayShap from any banking app.</p>
           <div className="lg:px-6"><PricingCards currentPlan={tier} checkout /></div>
         </section>
       </main>
