@@ -12,7 +12,6 @@ export interface Plan {
   features: string[];
   cta: string;
   button: "plan-free" | "plan-outline" | "plan-solid" | "plan-dark";
-  paystackProduct: string | null;
   popular?: boolean;
 }
 
@@ -35,7 +34,6 @@ export const PLANS: Plan[] = [
     ],
     cta: "Start free",
     button: "plan-free",
-    paystackProduct: null,
   },
   {
     tier: "hustler",
@@ -56,7 +54,6 @@ export const PLANS: Plan[] = [
     ],
     cta: "Start R100 plan",
     button: "plan-outline",
-    paystackProduct: "busiAI Hustler R100",
   },
   {
     tier: "growth",
@@ -76,7 +73,6 @@ export const PLANS: Plan[] = [
     ],
     cta: "Start R199 plan",
     button: "plan-solid",
-    paystackProduct: "busiAI Growth R199",
     popular: true,
   },
   {
@@ -96,7 +92,6 @@ export const PLANS: Plan[] = [
     ],
     cta: "Start R399 plan",
     button: "plan-dark",
-    paystackProduct: "busiAI Empire R399",
   },
 ];
 
@@ -107,11 +102,10 @@ export const formatRand = (n: number) =>
   `R${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0")}`;
 
 
-/** Paystack checkout links — replace with the real payment links once generated. */
-export const PAYSTACK_LINKS: Record<Exclude<PlanTier, "free">, string> = {
-  hustler: "https://paystack.com/pay/busiai-hustler-r100",
-  growth: "https://paystack.com/pay/busiai-growth-r199",
-  empire: "https://paystack.com/pay/busiai-empire-r399",
+/** PayShap (FNB) details — owners pay instantly from any banking app. */
+export const PAYSHAP = {
+  shapId: "", // TODO: owner's real FNB ShapID (cell number)
+  bank: "FNB",
 };
 
 export const KOTA_PRICE = 35;

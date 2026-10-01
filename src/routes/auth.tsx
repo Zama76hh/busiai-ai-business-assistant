@@ -80,7 +80,7 @@ function AuthPage() {
         {chosen && chosen.tier !== "free" && (
           <div className="mb-6 rounded-2xl border border-primary/30 bg-primary/10 p-4 text-sm">
             You picked <strong>{chosen.name}</strong> — {formatRand(chosen.price)}/month. Create your
-            account, then pay securely with Paystack from your dashboard.
+            account, then pay instantly with PayShap from your dashboard.
           </div>
         )}
         <div className="rounded-3xl border bg-card p-6 shadow-card sm:p-8">
