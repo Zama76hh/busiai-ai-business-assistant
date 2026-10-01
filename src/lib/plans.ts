@@ -104,7 +104,7 @@ export const formatRand = (n: number) =>
 
 /** PayShap (FNB) details — owners pay instantly from any banking app. */
 export const PAYSHAP = {
-  shapId: "071 186 5807",
+  shapId: "071 176 5807",
   bank: "FNB",
 };
 
