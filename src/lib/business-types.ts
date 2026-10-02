@@ -42,8 +42,8 @@ export interface BusinessType {
 export const BUSINESS_TYPES: BusinessType[] = [
   {
     slug: "spaza",
-    name: "Spaza / Kota Shop",
-    nameZu: "Isitolo / Kota",
+    name: "Spaza Shop",
+    nameZu: "Isitolo",
     icon: Store,
     itemNoun: "Products",
     itemNounSingular: "product",

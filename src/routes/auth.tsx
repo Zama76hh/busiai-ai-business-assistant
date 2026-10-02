@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getPlan, formatRand } from "@/lib/plans";
 import { SiteHeader } from "@/components/SiteHeader";
+import { BUSINESS_TYPES } from "@/lib/business-types";
 
 const searchSchema = z.object({
   plan: z.enum(["free", "hustler", "growth", "empire"]).optional().catch(undefined),
@@ -36,6 +37,7 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [shopName, setShopName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
+  const [bizType, setBizType] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [checkEmail, setCheckEmail] = useState(false);
@@ -53,12 +55,13 @@ function AuthPage() {
     setError(null);
     setLoading(true);
     if (mode === "signup") {
+      if (!bizType) { setLoading(false); return setError("Please choose your type of business"); }
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
           emailRedirectTo: window.location.origin,
-          data: { business_name: shopName || "My Shop", whatsapp_number: whatsapp || null },
+          data: { business_name: shopName || "My Shop", whatsapp_number: whatsapp || null, business_type: bizType },
         },
       });
       setLoading(false);
@@ -104,7 +107,14 @@ function AuthPage() {
                 <>
                   <div className="space-y-1.5">
                     <Label htmlFor="shop">Shop name</Label>
-                    <Input id="shop" placeholder="Mama Thandi's Kota" value={shopName} onChange={(e) => setShopName(e.target.value)} />
+                    <Input id="shop" placeholder="Mama Thandi's Shop" value={shopName} onChange={(e) => setShopName(e.target.value)} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="btype">Type of business</Label>
+                    <select id="btype" required value={bizType} onChange={(e) => setBizType(e.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                      <option value="">Choose…</option>
+                      {BUSINESS_TYPES.map((b) => <option key={b.slug} value={b.slug}>{b.name}</option>)}
+                    </select>
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="wa">Phone number</Label>
