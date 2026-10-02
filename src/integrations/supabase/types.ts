@@ -274,6 +274,7 @@ export type Database = {
       payments: {
         Row: {
           amount: number
+          approved_at: string | null
           business_id: string
           created_at: string
           id: string
@@ -284,6 +285,7 @@ export type Database = {
         }
         Insert: {
           amount: number
+          approved_at?: string | null
           business_id: string
           created_at?: string
           id?: string
@@ -294,6 +296,7 @@ export type Database = {
         }
         Update: {
           amount?: number
+          approved_at?: string | null
           business_id?: string
           created_at?: string
           id?: string
@@ -345,14 +348,44 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
       make_shop_slug: { Args: { _id: string; _name: string }; Returns: string }
+      review_payment: {
+        Args: { _approve: boolean; _payment_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
+      app_role: "admin" | "user"
       plan_tier: "free" | "hustler" | "growth" | "empire"
     }
     CompositeTypes: {
@@ -481,6 +514,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      app_role: ["admin", "user"],
       plan_tier: ["free", "hustler", "growth", "empire"],
     },
   },
