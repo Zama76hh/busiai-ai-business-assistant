@@ -92,6 +92,7 @@ function Index() {
 
       <footer className="border-t py-8 text-center text-xs text-muted-foreground">
         busiAI · Made for Hibiscus Coast hustlers · Payments by PayShap
+        <p className="mt-2 text-sm font-semibold text-foreground">Need help? Call or SMS <a href="tel:0711765807" className="underline">071 176 5807</a></p>
       </footer>
     </div>
   );

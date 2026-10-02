@@ -54,7 +54,7 @@ function ShopsPage() {
         <p className="mt-1 text-muted-foreground">Thola isitolo — search by name or area, then tap to chat.</p>
         <div className="relative mt-5">
           <Search className="absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
-          <Input className="h-14 rounded-2xl pl-12 text-base" placeholder="e.g. Kota King or Port Shepstone" value={q} onChange={(e) => setQ(e.target.value)} />
+          <Input className="h-14 rounded-2xl pl-12 text-base" placeholder="e.g. shop name or Port Shepstone" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <ul className="mt-5 space-y-2">
           {shops.map((s) => (
@@ -64,7 +64,7 @@ function ShopsPage() {
                   <span className="block truncate font-display text-lg font-extrabold">{s.name}</span>
                   <span className="text-sm text-muted-foreground">
                     <span className={cn("mr-1 inline-block size-2 rounded-full", s.is_open ? "bg-success" : "bg-destructive")} />
-                    {s.is_open ? "Open" : "Closed"} · {getBusinessType(s.business_type).name}
+                    {s.is_open ? "Open" : "Closed"} · {s.business_type ? getBusinessType(s.business_type).name : "Business"}
                     {s.location ? ` · ${s.location}` : ""}
                   </span>
                 </span>

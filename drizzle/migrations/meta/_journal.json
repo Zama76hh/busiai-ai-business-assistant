@@ -43,6 +43,13 @@
       "when": 1790881717476,
       "tag": "0005_payshap_owner_pending_insert",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1790959951626,
+      "tag": "0006_admin_payshap_approvals",
+      "breakpoints": true
     }
   ]
 }
