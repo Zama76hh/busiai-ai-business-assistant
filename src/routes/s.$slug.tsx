@@ -11,7 +11,7 @@ import {
   defaultLangForBusiness,
   getChatLanguage,
 } from "@/lib/chat-languages";
-import { startCustomerChat, sendCustomerMessage } from "@/lib/customer-chat.functions";
+import { startCustomerChat, sendCustomerMessage, getCustomerMessages } from "@/lib/customer-chat.functions";
 import { formatRand } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
@@ -54,6 +54,7 @@ function ShopChat() {
   const type = getBusinessType(business.business_type);
   const start = useServerFn(startCustomerChat);
   const send = useServerFn(sendCustomerMessage);
+  const fetchMsgs = useServerFn(getCustomerMessages);
 
   const [lang, setLang] = useState(defaultLangForBusiness(business.ai_language));
   const [threadId, setThreadId] = useState<string | null>(null);
