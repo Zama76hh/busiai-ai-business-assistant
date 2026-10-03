@@ -94,8 +94,18 @@ function ShopsPage() {
         <p className="mt-1 text-muted-foreground">Thola isitolo — search by name or area, then tap to chat.</p>
         <div className="relative mt-5">
           <Search className="absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
-          <Input className="h-14 rounded-2xl pl-12 text-base" placeholder="e.g. shop name or Port Shepstone" value={q} onChange={(e) => setQ(e.target.value)} />
+          <Input className="h-14 rounded-2xl pl-12 text-base" placeholder="e.g. shop name or Port Shepstone" value={q} onChange={(e) => { setQ(e.target.value); setArea(null); }} />
         </div>
+        <button
+          type="button"
+          onClick={useMyLocation}
+          disabled={locating}
+          className="mt-3 flex items-center gap-2 rounded-full bg-secondary px-4 py-2 text-sm font-bold hover:bg-secondary/70 disabled:opacity-60"
+        >
+          <LocateFixed className={cn("size-4", locating && "animate-spin")} />
+          {locating ? "Finding your area…" : area ? `Showing shops near ${area}` : "Use my location"}
+        </button>
+        {locError && <p className="mt-2 text-sm text-destructive">{locError}</p>}
         <ul className="mt-5 space-y-2">
           {shops.map((s) => (
             <li key={s.id}>
