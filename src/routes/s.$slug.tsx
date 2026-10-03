@@ -91,30 +91,17 @@ function ShopChat() {
   useEffect(() => {
     if (!threadId) return;
     let active = true;
-    supabase
-      .from("chat_messages")
-      .select("id, sender, body, created_at")
-      .eq("thread_id", threadId)
-      .order("created_at")
-      .then(({ data }) => {
-        if (active && data) setMessages(data as Msg[]);
-      });
-
-    const channel = supabase
-      .channel(`chat-${threadId}`)
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "chat_messages", filter: `thread_id=eq.${threadId}` },
-        (payload) => {
-          const m = payload.new as Msg;
-          setMessages((prev) => (prev.some((p) => p.id === m.id) ? prev : [...prev, m]));
-        },
-      )
-      .subscribe();
-
+    const load = () =>
+      fetchMsgs({ data: { threadId } })
+        .then((rows) => {
+          if (active) setMessages(rows as Msg[]);
+        })
+        .catch(() => {});
+    void load();
+    const timer = setInterval(load, 3000);
     return () => {
       active = false;
-      supabase.removeChannel(channel);
+      clearInterval(timer);
     };
   }, [threadId]);
 
@@ -138,12 +125,8 @@ function ShopChat() {
       // realtime / refetch will reconcile
     } finally {
       setSending(false);
-      const { data } = await supabase
-        .from("chat_messages")
-        .select("id, sender, body, created_at")
-        .eq("thread_id", threadId)
-        .order("created_at");
-      if (data) setMessages(data as Msg[]);
+      const rows = await fetchMsgs({ data: { threadId } }).catch(() => null);
+      if (rows) setMessages(rows as Msg[]);
     }
   }
 
