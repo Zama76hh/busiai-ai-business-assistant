@@ -50,6 +50,13 @@
       "when": 1790959951626,
       "tag": "0006_admin_payshap_approvals",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1791026501701,
+      "tag": "0007_tighten_public_rls",
+      "breakpoints": true
     }
   ]
 }
