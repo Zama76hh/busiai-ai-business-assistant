@@ -211,3 +211,17 @@ export const sendCustomerMessage = createServerFn({ method: "POST" })
 
     return { reply: replyText };
   });
+
+/** Customer fetches messages of their own thread (thread id acts as the secret). */
+export const getCustomerMessages = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => z.object({ threadId: z.string().uuid() }).parse(input))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: rows } = await supabaseAdmin
+      .from("chat_messages")
+      .select("id, sender, body, created_at")
+      .eq("thread_id", data.threadId)
+      .order("created_at")
+      .limit(200);
+    return rows ?? [];
+  });
