@@ -48,7 +48,7 @@ function ShopsPage() {
           const json = await res.json();
           const a = json.address ?? {};
           const detected: string =
-            a.suburb ?? a.neighbourhood ?? a.town ?? a.village ?? a.city ?? a.county ?? "";
+            a.town ?? a.village ?? a.city ?? a.municipality ?? a.suburb ?? a.neighbourhood ?? a.county ?? "";
           if (detected) {
             setArea(detected);
             setQ(detected);
@@ -71,20 +71,27 @@ function ShopsPage() {
   useEffect(() => {
     const t = setTimeout(async () => {
       setLoading(true);
-      let query = supabase
-        .from("businesses")
-        .select("id, slug, name, business_type, location, is_open")
-        .not("slug", "is", null)
-        .order("name")
-        .limit(50);
+      const base = () =>
+        supabase
+          .from("businesses")
+          .select("id, slug, name, business_type, location, is_open")
+          .not("slug", "is", null)
+          .order("name")
+          .limit(50);
       const term = q.trim().replace(/[%,()]/g, "");
+      let query = base();
       if (term) query = query.or(`name.ilike.%${term}%,location.ilike.%${term}%`);
-      const { data } = await query;
+      let { data } = await query;
+      // If a detected area matched nothing, show all shops instead of an empty list
+      if (area && !data?.length) {
+        const all = await base();
+        data = all.data;
+      }
       setShops((data as Shop[]) ?? []);
       setLoading(false);
     }, 250);
     return () => clearTimeout(t);
-  }, [q]);
+  }, [q, area]);
 
   return (
     <div className="min-h-screen bg-background">
