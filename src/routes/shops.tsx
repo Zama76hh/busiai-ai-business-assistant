@@ -113,6 +113,9 @@ function ShopsPage() {
           {locating ? "Finding your area…" : area ? `Showing shops near ${area}` : "Use my location"}
         </button>
         {locError && <p className="mt-2 text-sm text-destructive">{locError}</p>}
+        {area && !loading && shops.length > 0 && !shops.some((s) => s.location?.toLowerCase().includes(area.toLowerCase())) && (
+          <p className="mt-4 text-sm text-muted-foreground">No shops in {area} yet — here are all shops on busiAI.</p>
+        )}
         <ul className="mt-5 space-y-2">
           {shops.map((s) => (
             <li key={s.id}>
