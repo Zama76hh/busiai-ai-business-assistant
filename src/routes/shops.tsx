@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { MessageCircle, Search } from "lucide-react";
+import { LocateFixed, MessageCircle, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Input } from "@/components/ui/input";
@@ -27,6 +27,46 @@ function ShopsPage() {
   const [q, setQ] = useState("");
   const [shops, setShops] = useState<Shop[]>([]);
   const [loading, setLoading] = useState(true);
+  const [area, setArea] = useState<string | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locError, setLocError] = useState<string | null>(null);
+
+  const useMyLocation = () => {
+    if (!navigator.geolocation) {
+      setLocError("Your phone does not support location. Type your area instead.");
+      return;
+    }
+    setLocating(true);
+    setLocError(null);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${pos.coords.latitude}&lon=${pos.coords.longitude}&zoom=14`,
+            { headers: { Accept: "application/json" } },
+          );
+          const json = await res.json();
+          const a = json.address ?? {};
+          const detected: string =
+            a.suburb ?? a.neighbourhood ?? a.town ?? a.village ?? a.city ?? a.county ?? "";
+          if (detected) {
+            setArea(detected);
+            setQ(detected);
+          } else {
+            setLocError("Could not find your area name. Type your area instead.");
+          }
+        } catch {
+          setLocError("Could not find your area. Type your area instead.");
+        }
+        setLocating(false);
+      },
+      () => {
+        setLocError("Location was blocked. Allow location or type your area.");
+        setLocating(false);
+      },
+      { timeout: 10000 },
+    );
+  };
 
   useEffect(() => {
     const t = setTimeout(async () => {
