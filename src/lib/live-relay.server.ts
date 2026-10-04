@@ -12,7 +12,11 @@ export type LiveConfig = {
 };
 
 // Fill from co-loaded knowledge: the gateway URL, the Live model and the resolved chat model.
-const liveSettings = { baseURL: "", liveModel: "", backendModel: "" };
+const liveSettings = {
+  baseURL: "https://ai.gateway.lovable.dev",
+  liveModel: "openai/gpt-live-1",
+  backendModel: "openai/gpt-6-astra",
+};
 
 export type LiveSocket = {
   readonly readyState: number;
@@ -111,34 +115,33 @@ export function handleLiveRequest(request: Request): Response {
   return new Response(null, response);
 }
 
-const conversationInstructions = `You are Mira, a calm learning companion.
-Speak naturally in brief replies. Ask a focused question when details are unclear.
-Backchannel policy: Use moderate listening sounds without taking over.
-Interruption policy: Stop your answer and listen when the user interrupts.
-Delegation policy:
-Backend tools: Reason through questions and plan study sessions across days.
-Delegate to the backend when: The user wants a study schedule or careful reasoning,
-or a correction changes a question already being worked on.
-Do not delegate to the backend when: Greeting, clarifying a question, or repeating
-a still-current answer. Wait for the backend result before presenting its answer.`;
+type ShopInfo = { name: string; location: string | null; is_open: boolean | null; ai_language: string | null; items: string };
 
-const studyScheduleInput = z
-  .object({
-    total_minutes: z.number().int().min(1).max(10_080),
-    days: z.number().int().min(1).max(30),
-  })
-  .strict();
+async function loadShop(slug: string): Promise<ShopInfo | null> {
+  const url = process.env["SUPABASE_URL"];
+  const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+  if (!url || !key || !/^[a-z0-9-]{1,80}$/.test(slug)) return null;
+  const h = { apikey: key, Accept: "application/json" };
+  const r = await fetch(`${url}/rest/v1/businesses?slug=eq.${slug}&select=id,name,location,is_open,ai_language&limit=1`, { headers: h });
+  const [b] = (r.ok ? await r.json() : []) as Array<{ id: string; name: string; location: string | null; is_open: boolean | null; ai_language: string | null }>;
+  if (!b) return null;
+  const m = await fetch(`${url}/rest/v1/menu_items?business_id=eq.${b.id}&select=name,price_zar,detail,available&limit=60`, { headers: h });
+  const rows = (m.ok ? await m.json() : []) as Array<{ name: string; price_zar: number; detail: string | null; available: boolean | null }>;
+  const items = rows.map((i) => `- ${i.name}: R${i.price_zar}${i.detail ? ` (${i.detail})` : ""}${i.available === false ? " — SOLD OUT" : ""}`).join("\n");
+  return { ...b, items: items || "(no prices listed yet)" };
+}
 
-function planStudySchedule(args: z.infer<typeof studyScheduleInput>) {
-  const daily = Math.floor(args.total_minutes / args.days);
-  return {
-    total_minutes: args.total_minutes,
-    days: args.days,
-    sessions: Array.from({ length: args.days }, (_, index) => ({
-      day: index + 1,
-      minutes: daily + (index < args.total_minutes % args.days ? 1 : 0),
-    })),
-  };
+function shopInstructions(shop: ShopInfo | null) {
+  const name = shop?.name ?? "this business";
+  const lang = shop?.ai_language === "en" ? "English" : "isiZulu";
+  return `You are the friendly voice assistant for ${name}${shop?.location ? ` in ${shop.location}` : ""}, on busiAI.
+Speak in very short, warm replies. Start in ${lang}, but always reply in whatever language the customer speaks (any language in the world).
+The business is currently ${shop?.is_open === false ? "CLOSED — tell customers, but still take their order for later" : "OPEN"}.
+Price list:
+${(shop?.items ?? "").slice(0, 3000)}
+Only quote prices from this list. If something is not listed, say you will check with the owner. Help customers choose and place an order; repeat the order and total back to confirm. Never invent delivery times.
+Interruption policy: stop and listen when the customer interrupts.
+Delegation policy: Do not delegate for normal questions; answer directly from the price list. Delegate only for difficult calculations.`;
 }
 
 function isListeningSound(text: string) {
@@ -152,7 +155,7 @@ async function answerQuestion(
   correlation: { runID: string; sessionID: string | undefined; delegationID: string },
   signal: AbortSignal,
   consumeInput: () => void,
-  onPlan: (plan: ReturnType<typeof planStudySchedule>) => void,
+  onPlan: (plan: unknown) => void,
 ) {
   signal.throwIfAborted();
   const provider = createOpenAI({
@@ -200,26 +203,12 @@ async function answerQuestion(
       },
     },
     system:
-      "Help a spoken learning companion answer the latest user question. " +
+      "Help a spoken shop assistant answer the latest user question. " +
       "Transcripts may be incomplete or corrected. Use the latest correction. " +
       "Continue from completed tool results; do not repeat completed actions. " +
       "Return verified facts and useful next steps in at most 150 words. " +
-      "To display a study schedule for the current request, call plan_study_schedule with its total minutes and days. " +
-      "Ask for missing details instead of guessing. The tool only calculates a draft plan; " +
-      "it does not save calendar events. You have no other tools.",
+      "Ask for missing details instead of guessing. You have no tools.",
     messages,
-    tools: {
-      plan_study_schedule: tool({
-        description: "Distribute a total study time evenly across days and return a draft schedule.",
-        inputSchema: studyScheduleInput,
-        execute: async (args) => {
-          signal.throwIfAborted();
-          const plan = planStudySchedule(args);
-          onPlan(plan);
-          return plan;
-        },
-      }),
-    },
   });
   let completed = false;
   let stepCompleted = false;
@@ -285,7 +274,7 @@ export function bindLiveConnection(
   let task: AbortController | undefined;
   const pendingDelegations: Array<{
     event: ProviderEvent;
-    plan?: ReturnType<typeof planStudySchedule>;
+    plan?: unknown;
   }> = [];
   let completedDelegation: (typeof pendingDelegations)[number] | undefined;
   const backendMessages: ModelMessage[] = [];
@@ -406,7 +395,7 @@ export function bindLiveConnection(
     restartTimer = setTimeout(() => void runDelegation(), 300);
   }
 
-  function deliverResult(delegationID: string, answer: string, plan?: ReturnType<typeof planStudySchedule>) {
+  function deliverResult(delegationID: string, answer: string, plan?: unknown) {
     if (closing) return;
     if (gateway?.readyState !== 1) return stop();
     try {
@@ -563,7 +552,8 @@ export function bindLiveConnection(
     }
   }
 
-  async function startSession(sdp: string) {
+  async function startSession(sdp: string, slug: string) {
+    const shop = await loadShop(slug).catch(() => null);
     if (closing || browser.readyState !== 1) return;
     clearTimeout(startTimer);
     startupTimer = setTimeout(() => {
@@ -595,7 +585,7 @@ export function bindLiveConnection(
         type: "session.start",
         session: {
           model: config.liveModel,
-          instructions: conversationInstructions,
+          instructions: shopInstructions(shop),
           audio: { output: { voice: "marin" } },
           delegation: { type: "client" },
         },
@@ -616,7 +606,7 @@ export function bindLiveConnection(
         }
         starting = true;
         execution.waitUntil(
-          startSession(event.sdp).catch((error) => {
+          startSession(event.sdp, typeof event.context === "string" ? event.context.trim() : "").catch((error) => {
             if (!closing)
               emit({
                 type: "app.error",
