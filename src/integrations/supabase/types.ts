@@ -280,6 +280,7 @@ export type Database = {
           id: string
           ozow_transaction_id: string | null
           plan: Database["public"]["Enums"]["plan_tier"]
+          proof_path: string | null
           status: string
           transaction_reference: string
         }
@@ -291,6 +292,7 @@ export type Database = {
           id?: string
           ozow_transaction_id?: string | null
           plan: Database["public"]["Enums"]["plan_tier"]
+          proof_path?: string | null
           status?: string
           transaction_reference: string
         }
@@ -302,6 +304,7 @@ export type Database = {
           id?: string
           ozow_transaction_id?: string | null
           plan?: Database["public"]["Enums"]["plan_tier"]
+          proof_path?: string | null
           status?: string
           transaction_reference?: string
         }
