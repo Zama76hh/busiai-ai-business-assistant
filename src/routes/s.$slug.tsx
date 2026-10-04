@@ -65,7 +65,7 @@ function ShopChat() {
   const [tab, setTab] = useState<"chat" | "menu">("chat");
   const bottom = useRef<HTMLDivElement>(null);
   const voice = useLiveVoice({ context: business.slug ?? "" });
-  const inCall = voice.status !== "idle" && voice.status !== "closed" && voice.status !== "error";
+  const inCall = voice.status === "connecting" || voice.status === "connected";
 
   // language remembered on the phone
   useEffect(() => {
