@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Progress } from "@/components/ui/progress";
 import { generateCustomerReply } from "@/lib/ai-reply.functions";
-import { getBusinessType } from "@/lib/business-types";
+import { BUSINESS_TYPES, getBusinessType } from "@/lib/business-types";
 import { checkFreeLimit, formatRand, getPlan, profitStory, type PlanTier } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 import type { Tables } from "@/integrations/supabase/types";
@@ -151,6 +151,23 @@ function Dashboard() {
             {plan.name} plan · {formatRand(plan.price)}/mo
           </span>
         </div>
+
+        <section className="flex flex-wrap items-center gap-3 rounded-3xl border bg-card p-4">
+          <label htmlFor="biz-type" className="text-sm font-bold">Type of business</label>
+          <select
+            id="biz-type"
+            className="rounded-full border bg-background px-3 py-1.5 text-sm"
+            value={b.business_type ?? ""}
+            onChange={(e) => update.mutate({ business_type: e.target.value || null })}
+          >
+            <option value="">Choose…</option>
+            {BUSINESS_TYPES.map((t) => (
+              <option key={t.slug} value={t.slug}>{t.name}</option>
+            ))}
+          </select>
+        </section>
+
+        <PaymentReceipts businessId={b.id} />
 
         {/* Open / closed */}
         <section
@@ -462,6 +479,41 @@ function AiReplyCard({ business }: { business: Business }) {
           </Button>
         </div>
       )}
+    </section>
+  );
+}
+
+function PaymentReceipts({ businessId }: { businessId: string }) {
+  const q = useQuery({
+    queryKey: ["my-payments", businessId],
+    refetchInterval: 15000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("payments")
+        .select("id, plan, amount, transaction_reference, status, created_at, approved_at")
+        .eq("business_id", businessId)
+        .order("created_at", { ascending: false })
+        .limit(10);
+      if (error) throw error;
+      return data;
+    },
+  });
+  if (!q.data?.length) return null;
+  const label = (s: string) => (s === "complete" ? "✅ Paid" : s === "cancelled" ? "❌ Rejected" : "⏳ Checking");
+  return (
+    <section className="rounded-3xl border bg-card p-5">
+      <h2 className="text-xl font-extrabold">PayShap receipts</h2>
+      <ul className="mt-3 divide-y">
+        {q.data.map((p) => (
+          <li key={p.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+            <span className="min-w-0">
+              <span className="block font-semibold">{getPlan(p.plan).name} · {formatRand(Number(p.amount))}</span>
+              <span className="block truncate text-xs text-muted-foreground">Ref {p.transaction_reference} · {new Date(p.created_at).toLocaleDateString()}</span>
+            </span>
+            <span className="shrink-0 rounded-full bg-muted px-3 py-1 text-xs font-bold">{label(p.status)}</span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
