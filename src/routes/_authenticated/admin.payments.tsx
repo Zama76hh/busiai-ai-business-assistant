@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -36,13 +37,31 @@ function AdminPayments() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("payments")
-        .select("id, plan, amount, transaction_reference, status, created_at, businesses(name)")
+        .select("id, plan, amount, transaction_reference, status, created_at, proof_path, businesses(name)")
         .order("created_at", { ascending: false })
         .limit(100);
       if (error) throw error;
       return data;
     },
   });
+
+  useEffect(() => {
+    if (isAdmin.data !== true) return;
+    const ch = supabase
+      .channel("admin-payments")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "payments" }, () => {
+        toast.success("New PayShap payment to check!");
+        qc.invalidateQueries({ queryKey: ["admin-payments"] });
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(ch); };
+  }, [isAdmin.data, qc]);
+
+  async function openProof(path: string) {
+    const { data, error } = await supabase.storage.from("payment-proofs").createSignedUrl(path, 300);
+    if (error || !data) { toast.error("Could not open screenshot"); return; }
+    window.open(data.signedUrl, "_blank", "noopener");
+  }
 
   async function review(id: string, approve: boolean) {
     const { error } = await supabase.rpc("review_payment", { _payment_id: id, _approve: approve });
@@ -68,6 +87,11 @@ function AdminPayments() {
                     {getPlan(p.plan).name} · {formatRand(Number(p.amount))} · Ref {p.transaction_reference}
                   </p>
                   <p className="text-xs text-muted-foreground">{new Date(p.created_at).toLocaleString()}</p>
+                  {p.proof_path ? (
+                    <button className="mt-1 text-xs font-bold underline" onClick={() => openProof(p.proof_path!)}>📸 View screenshot</button>
+                  ) : (
+                    <p className="mt-1 text-xs text-destructive">No screenshot</p>
+                  )}
                 </div>
                 {p.status === "pending" ? (
                   <div className="flex shrink-0 gap-2">
