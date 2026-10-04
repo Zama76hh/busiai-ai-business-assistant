@@ -1,7 +1,8 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
-import { Send, ShoppingBag, MessageCircle } from "lucide-react";
+import { Send, ShoppingBag, MessageCircle, Mic, PhoneOff } from "lucide-react";
+import { useLiveVoice } from "@/hooks/use-live-voice";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -63,6 +64,8 @@ function ShopChat() {
   const [sending, setSending] = useState(false);
   const [tab, setTab] = useState<"chat" | "menu">("chat");
   const bottom = useRef<HTMLDivElement>(null);
+  const voice = useLiveVoice({ context: business.slug ?? "" });
+  const inCall = voice.status === "connecting" || voice.status === "connected";
 
   // language remembered on the phone
   useEffect(() => {
@@ -159,6 +162,25 @@ function ShopChat() {
               </option>
             ))}
           </select>
+        </div>
+
+        <div className="mt-3 flex items-center gap-2">
+          {inCall ? (
+            <Button size="sm" variant="destructive" className="rounded-full" onClick={() => voice.stop()}>
+              <PhoneOff /> End voice chat
+            </Button>
+          ) : (
+            <Button size="sm" className="rounded-full" onClick={() => void voice.start()}>
+              <Mic /> Talk to {business.name}
+            </Button>
+          )}
+          <span className="text-xs text-ink-foreground/70">
+            {voice.status === "connecting" ? "Connecting…" : inCall ? "Listening — speak any language" : voice.error ?? ""}
+          </span>
+          {voice.playbackBlocked && (
+            <button className="text-xs underline" onClick={() => void voice.resumePlayback()}>Tap to hear</button>
+          )}
+          <audio ref={voice.audioRef} autoPlay hidden />
         </div>
 
         <div className="mt-3 grid grid-cols-2 gap-1 rounded-full bg-ink-foreground/10 p-1 text-sm font-semibold">
