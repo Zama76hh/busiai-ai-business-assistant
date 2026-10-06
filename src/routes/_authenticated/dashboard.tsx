@@ -15,7 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { Progress } from "@/components/ui/progress";
 import { generateCustomerReply } from "@/lib/ai-reply.functions";
 import { BUSINESS_TYPES, getBusinessType } from "@/lib/business-types";
-import { checkFreeLimit, formatRand, getPlan, profitStory, type PlanTier } from "@/lib/plans";
+import { checkFreeLimit, formatRand, getEffectiveTier, getPlan, profitStory, trialDaysLeft, type PlanTier } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 import type { Tables } from "@/integrations/supabase/types";
 
@@ -86,11 +86,21 @@ function Dashboard() {
   });
 
   const b = business.data;
-  const limit = b ? checkFreeLimit({ plan: b.plan, repliesUsed: b.replies_used, repliesLimit: b.replies_limit, afterHoursMessages: b.after_hours_messages }) : null;
+  const effTier: PlanTier = b ? getEffectiveTier(b) : "free";
+  const daysLeft = b ? trialDaysLeft(b) : 0;
+  const limit = b ? checkFreeLimit({ plan: effTier, repliesUsed: b.replies_used, repliesLimit: b.replies_limit, afterHoursMessages: b.after_hours_messages }) : null;
 
   useEffect(() => {
     if (limit?.isFree && limit.limitHit && !dismissed) setShowUpgrade(true);
   }, [limit?.isFree, limit?.limitHit, dismissed]);
+
+  // When a Growth trial expires, move the shop back to Free.
+  useEffect(() => {
+    if (b && b.subscription_status === "trial" && daysLeft === 0 && b.plan !== "free") {
+      update.mutate({ plan: "free", subscription_status: "expired", replies_limit: 50 });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [b?.id, b?.subscription_status, daysLeft]);
 
   if (business.isLoading || !b) {
     return (
@@ -101,8 +111,8 @@ function Dashboard() {
     );
   }
 
-  const plan = getPlan(b.plan);
-  const tier: PlanTier = b.plan;
+  const plan = getPlan(effTier);
+  const tier: PlanTier = effTier;
   const rank: Record<PlanTier, number> = { free: 0, hustler: 1, growth: 2, empire: 3 };
   const atLeast = (t: PlanTier) => rank[tier] >= rank[t];
   const used = b.replies_used;
@@ -151,6 +161,15 @@ function Dashboard() {
             {plan.name} plan · {formatRand(plan.price)}/mo
           </span>
         </div>
+
+        {b.subscription_status === "trial" && daysLeft > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border-2 border-primary bg-primary/10 p-4">
+            <p className="text-sm font-bold">
+              🎉 Free Growth trial — {daysLeft} day{daysLeft === 1 ? "" : "s"} left. Pay with PayShap before it ends to keep 1,200 replies.
+            </p>
+            <Button size="sm" onClick={() => setShowUpgrade(true)}>Keep Growth</Button>
+          </div>
+        )}
 
         <section className="flex flex-wrap items-center gap-3 rounded-3xl border bg-card p-4">
           <label htmlFor="biz-type" className="text-sm font-bold">Type of business</label>
