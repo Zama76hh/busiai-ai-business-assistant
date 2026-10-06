@@ -98,6 +98,21 @@ export const PLANS: Plan[] = [
 export const getPlan = (tier: PlanTier): Plan =>
   PLANS.find((p) => p.tier === tier) ?? (PLANS[0] as Plan);
 
+export const TRIAL_DAYS = 7;
+
+/** Days left on a Growth free trial (0 when expired or not on trial). */
+export function trialDaysLeft(b: { subscription_status: string; subscription_expiry: string | null }): number {
+  if (b.subscription_status !== "trial" || !b.subscription_expiry) return 0;
+  const ms = new Date(b.subscription_expiry + "T23:59:59").getTime() - Date.now();
+  return Math.max(0, Math.ceil(ms / 86_400_000));
+}
+
+/** The plan a shop actually gets right now — an expired trial falls back to Free. */
+export function getEffectiveTier(b: { plan: PlanTier; subscription_status: string; subscription_expiry: string | null }): PlanTier {
+  if (b.subscription_status === "trial" && trialDaysLeft(b) === 0) return "free";
+  return b.plan;
+}
+
 export const formatRand = (n: number) =>
   `R${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0")}`;
 
