@@ -110,6 +110,12 @@ export function ChatInbox({ businessId }: { businessId: string }) {
     <section className="rounded-3xl bg-card p-5 shadow-card">
       <div className="mb-3 flex items-center gap-2">
         <h2 className="font-display text-xl font-extrabold">Customer chats</h2>
+        {perm !== "granted" && perm !== "unsupported" && (
+          <Button size="sm" variant="outline" className="ml-auto" onClick={async () => setPerm(await askNotifyPermission())}>
+            <Bell /> Turn on notifications
+          </Button>
+        )}
+        {perm === "granted" && <span className="ml-auto text-xs font-semibold text-muted-foreground">🔔 Notifications on</span>}
         {newCount > 0 && (
           <span className="flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">
             <Bell className="size-3" /> {newCount} new
