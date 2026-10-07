@@ -7,10 +7,12 @@ const StartInput = z.object({
   slug: z.string().min(1).max(120),
   lang: z.string().min(2).max(5),
   threadId: z.string().uuid().optional(),
+  token: z.string().max(100).optional(),
 });
 
 const SendInput = z.object({
   threadId: z.string().uuid(),
+  token: z.string().min(16).max(100),
   lang: z.string().min(2).max(5),
   message: z.string().min(1).max(1000),
   customerName: z.string().max(60).optional(),
@@ -30,23 +32,24 @@ export const startCustomerChat = createServerFn({ method: "POST" })
     if (error) throw error;
     if (!business) throw new Error("Shop not found.");
 
-    if (data.threadId) {
+    if (data.threadId && data.token) {
       const { data: existing } = await supabaseAdmin
         .from("chat_threads")
         .select("id")
         .eq("id", data.threadId)
         .eq("business_id", business.id)
+        .eq("access_token", data.token)
         .maybeSingle();
       if (existing) {
         await supabaseAdmin.from("chat_threads").update({ lang: data.lang }).eq("id", existing.id);
-        return { threadId: existing.id, businessId: business.id };
+        return { threadId: existing.id, token: data.token, businessId: business.id };
       }
     }
 
     const { data: thread, error: tErr } = await supabaseAdmin
       .from("chat_threads")
       .insert({ business_id: business.id, lang: data.lang })
-      .select("id")
+      .select("id, access_token")
       .single();
     if (tErr) throw tErr;
 
@@ -59,7 +62,7 @@ export const startCustomerChat = createServerFn({ method: "POST" })
       lang: data.lang,
     });
 
-    return { threadId: thread.id, businessId: business.id };
+    return { threadId: thread.id, token: thread.access_token, businessId: business.id };
   });
 
 /** Customer sends a message; the AI answers with the shop's own prices. */
@@ -72,6 +75,7 @@ export const sendCustomerMessage = createServerFn({ method: "POST" })
       .from("chat_threads")
       .select("id, business_id")
       .eq("id", data.threadId)
+      .eq("access_token", data.token)
       .maybeSingle();
     if (tErr) throw tErr;
     if (!thread) throw new Error("Chat not found.");
@@ -214,9 +218,16 @@ export const sendCustomerMessage = createServerFn({ method: "POST" })
 
 /** Customer fetches messages of their own thread (thread id acts as the secret). */
 export const getCustomerMessages = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => z.object({ threadId: z.string().uuid() }).parse(input))
+  .inputValidator((input: unknown) => z.object({ threadId: z.string().uuid(), token: z.string().min(16).max(100) }).parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: owned } = await supabaseAdmin
+      .from("chat_threads")
+      .select("id")
+      .eq("id", data.threadId)
+      .eq("access_token", data.token)
+      .maybeSingle();
+    if (!owned) return [];
     const { data: rows } = await supabaseAdmin
       .from("chat_messages")
       .select("id, sender, body, created_at")

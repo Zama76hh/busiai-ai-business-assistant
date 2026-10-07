@@ -162,6 +162,7 @@ export type Database = {
       }
       chat_threads: {
         Row: {
+          access_token: string
           business_id: string
           created_at: string
           customer_name: string | null
@@ -170,6 +171,7 @@ export type Database = {
           last_message_at: string
         }
         Insert: {
+          access_token?: string
           business_id: string
           created_at?: string
           customer_name?: string | null
@@ -178,6 +180,7 @@ export type Database = {
           last_message_at?: string
         }
         Update: {
+          access_token?: string
           business_id?: string
           created_at?: string
           customer_name?: string | null
