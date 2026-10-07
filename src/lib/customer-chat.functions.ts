@@ -221,6 +221,13 @@ export const getCustomerMessages = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ threadId: z.string().uuid(), token: z.string().min(16).max(100) }).parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: owned } = await supabaseAdmin
+      .from("chat_threads")
+      .select("id")
+      .eq("id", data.threadId)
+      .eq("access_token", data.token)
+      .maybeSingle();
+    if (!owned) return [];
     const { data: rows } = await supabaseAdmin
       .from("chat_messages")
       .select("id, sender, body, created_at")

@@ -59,6 +59,7 @@ function ShopChat() {
 
   const [lang, setLang] = useState(defaultLangForBusiness(business.ai_language));
   const [threadId, setThreadId] = useState<string | null>(null);
+  const [token, setToken] = useState<string>("");
   const [messages, setMessages] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
@@ -78,10 +79,13 @@ function ShopChat() {
     let cancelled = false;
     const key = `busiai-thread-${business.slug}`;
     const existing = localStorage.getItem(key) ?? undefined;
-    start({ data: { slug: business.slug!, lang, threadId: existing } })
+    const savedToken = localStorage.getItem(`${key}-token`) ?? undefined;
+    start({ data: { slug: business.slug!, lang, threadId: existing, token: savedToken } })
       .then((res) => {
         if (cancelled) return;
         localStorage.setItem(key, res.threadId);
+        localStorage.setItem(`${key}-token`, res.token);
+        setToken(res.token);
         setThreadId(res.threadId);
       })
       .catch(() => undefined);
@@ -96,7 +100,7 @@ function ShopChat() {
     if (!threadId) return;
     let active = true;
     const load = () =>
-      fetchMsgs({ data: { threadId } })
+      fetchMsgs({ data: { threadId, token } })
         .then((rows) => {
           if (active) setMessages(rows as Msg[]);
         })
@@ -124,12 +128,12 @@ function ShopChat() {
       { id: `local-${Date.now()}`, sender: "customer", body, created_at: new Date().toISOString() },
     ]);
     try {
-      await send({ data: { threadId, lang, message: body } });
+      await send({ data: { threadId, token, lang, message: body } });
     } catch {
       // realtime / refetch will reconcile
     } finally {
       setSending(false);
-      const rows = await fetchMsgs({ data: { threadId } }).catch(() => null);
+      const rows = await fetchMsgs({ data: { threadId, token } }).catch(() => null);
       if (rows) setMessages(rows as Msg[]);
     }
   }
