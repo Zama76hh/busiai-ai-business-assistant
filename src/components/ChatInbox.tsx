@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { askNotifyPermission, canNotify, notify } from "@/lib/notify";
 
 type Thread = { id: string; customer_name: string | null; lang: string; last_message_at: string };
 type Msg = { id: string; thread_id: string; sender: string; body: string; created_at: string };
@@ -38,6 +39,8 @@ export function ChatInbox({ businessId }: { businessId: string }) {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [unread, setUnread] = useState<Record<string, boolean>>({});
   const [text, setText] = useState("");
+  const [perm, setPerm] = useState<string>("default");
+  useEffect(() => { if (canNotify()) setPerm(Notification.permission); else setPerm("unsupported"); }, []);
   const activeRef = useRef<string | null>(null);
   activeRef.current = active;
 
@@ -62,7 +65,9 @@ export function ChatInbox({ businessId }: { businessId: string }) {
           const m = p.new as Msg;
           if (m.thread_id === activeRef.current) {
             setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
-          } else if (m.sender === "customer") {
+          }
+          if (m.sender === "customer") notify("New customer message 🔔", m.body.slice(0, 120));
+          if (m.thread_id !== activeRef.current && m.sender === "customer") {
             setUnread((u) => ({ ...u, [m.thread_id]: true }));
           }
           loadThreads();
