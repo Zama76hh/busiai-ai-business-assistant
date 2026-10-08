@@ -304,9 +304,25 @@ function Dashboard() {
             </div>
             <div className={cn("mt-4 space-y-2", tier === "free" && "pointer-events-none select-none blur-sm")}>
               {(tier === "free" ? demoOrders : (orders.data ?? [])).slice(0, atLeast("growth") ? 20 : 5).map((o) => (
-                <div key={o.id} className="flex items-center justify-between rounded-xl bg-secondary px-3 py-2 text-sm">
-                  <span>{o.items}</span>
-                  <span className="font-semibold">{formatRand(Number(o.total_zar))}</span>
+                <div key={o.id} className="flex items-center justify-between gap-2 rounded-xl bg-secondary px-3 py-2 text-sm">
+                  <span className="min-w-0">
+                    <span className="block truncate">{o.items}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {"receipt_no" in o && o.receipt_no ? `#${o.receipt_no} · ` : ""}
+                      {"payment_method" in o && o.payment_method === "payshap" ? "⚡ PayShap" : "💵 Cash"}
+                    </span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-2">
+                    <span className="font-semibold">{formatRand(Number(o.total_zar))}</span>
+                    {"paid" in o && tier !== "free" && (
+                      <button
+                        className={cn("rounded-full px-2 py-0.5 text-xs font-bold", o.paid ? "bg-primary text-primary-foreground" : "border")}
+                        onClick={async () => { await supabase.from("orders").update({ paid: !o.paid }).eq("id", o.id); qc.invalidateQueries({ queryKey: ["orders"] }); }}
+                      >
+                        {o.paid ? "Paid ✓" : "Mark paid"}
+                      </button>
+                    )}
+                  </span>
                 </div>
               ))}
               {tier !== "free" && !orders.data?.length && (
@@ -369,6 +385,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 const demoOrders: Order[] = [1, 2, 3, 4].map((i) => ({
   id: String(i), business_id: "", customer_phone: null, items: "1× Kota", total_zar: 35, status: "new", created_at: new Date().toISOString(),
+  customer_name: null, paid: false, payment_method: "cash", receipt_no: i,
 }));
 
 function exportCsv(list: Order[]) {

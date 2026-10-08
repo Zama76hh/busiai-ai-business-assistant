@@ -240,27 +240,39 @@ export type Database = {
         Row: {
           business_id: string
           created_at: string
+          customer_name: string | null
           customer_phone: string | null
           id: string
           items: string
+          paid: boolean
+          payment_method: string
+          receipt_no: number
           status: string
           total_zar: number
         }
         Insert: {
           business_id: string
           created_at?: string
+          customer_name?: string | null
           customer_phone?: string | null
           id?: string
           items: string
+          paid?: boolean
+          payment_method?: string
+          receipt_no?: number
           status?: string
           total_zar?: number
         }
         Update: {
           business_id?: string
           created_at?: string
+          customer_name?: string | null
           customer_phone?: string | null
           id?: string
           items?: string
+          paid?: boolean
+          payment_method?: string
+          receipt_no?: number
           status?: string
           total_zar?: number
         }

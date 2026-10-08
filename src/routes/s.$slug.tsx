@@ -12,7 +12,8 @@ import {
   defaultLangForBusiness,
   getChatLanguage,
 } from "@/lib/chat-languages";
-import { startCustomerChat, sendCustomerMessage, getCustomerMessages } from "@/lib/customer-chat.functions";
+import { startCustomerChat, sendCustomerMessage, getCustomerMessages, placeCustomerOrder } from "@/lib/customer-chat.functions";
+import { Receipt, type ReceiptData } from "@/components/Receipt";
 import { formatRand } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
@@ -56,6 +57,34 @@ function ShopChat() {
   const start = useServerFn(startCustomerChat);
   const send = useServerFn(sendCustomerMessage);
   const fetchMsgs = useServerFn(getCustomerMessages);
+  const placeOrder = useServerFn(placeCustomerOrder);
+  const [cart, setCart] = useState<Record<string, number>>({});
+  const [payMethod, setPayMethod] = useState<"cash" | "payshap">("cash");
+  const [ordering, setOrdering] = useState(false);
+  const [receipts, setReceipts] = useState<ReceiptData[]>([]);
+  const [showReceipt, setShowReceipt] = useState<ReceiptData | null>(null);
+  const rKey = `busiai-receipts-${business.slug}`;
+  useEffect(() => {
+    try { setReceipts(JSON.parse(localStorage.getItem(rKey) ?? "[]")); } catch { /* ignore */ }
+  }, [rKey]);
+  const cartLines = items.filter((i) => cart[i.id]);
+  const cartTotal = cartLines.reduce((t, i) => t + Number(i.price_zar) * (cart[i.id] ?? 0), 0);
+  async function submitOrder() {
+    if (!cartLines.length || ordering) return;
+    setOrdering(true);
+    try {
+      const r = (await placeOrder({ data: { slug: business.slug!, paymentMethod: payMethod, items: cartLines.map((i) => ({ id: i.id, qty: cart[i.id] ?? 1 })) } })) as ReceiptData;
+      const next = [r, ...receipts].slice(0, 20);
+      setReceipts(next);
+      localStorage.setItem(rKey, JSON.stringify(next));
+      setCart({});
+      setShowReceipt(r);
+    } catch {
+      alert("Could not place the order, please try again.");
+    } finally {
+      setOrdering(false);
+    }
+  }
 
   const [lang, setLang] = useState(defaultLangForBusiness(business.ai_language));
   const [threadId, setThreadId] = useState<string | null>(null);
@@ -210,20 +239,59 @@ function ShopChat() {
               key={i.id}
               className="flex w-full items-center justify-between rounded-2xl bg-card p-4 text-left shadow-card disabled:opacity-50"
               disabled={i.available === false}
-              onClick={() => {
-                setTab("chat");
-                setText(`${getChatLanguage(lang).code === "en" ? "I want" : "Ngicela"} 1× ${i.name}`);
-              }}
+              onClick={() => setCart((c) => ({ ...c, [i.id]: (c[i.id] ?? 0) + 1 }))}
             >
               <span>
                 <span className="block font-semibold">{i.name}</span>
                 {i.detail && <span className="text-xs text-muted-foreground">{i.detail}</span>}
                 {i.available === false && <span className="text-xs text-destructive"> · sold out</span>}
               </span>
-              <span className="font-display text-lg font-extrabold">{formatRand(Number(i.price_zar))}</span>
+              <span className="text-right">
+                <span className="block font-display text-lg font-extrabold">{formatRand(Number(i.price_zar))}</span>
+                {cart[i.id] ? <span className="text-xs font-bold text-primary-foreground bg-primary rounded-full px-2">{cart[i.id]} in order</span> : <span className="text-xs text-muted-foreground">+ add</span>}
+              </span>
             </button>
           ))}
           {!items.length && <p className="text-center text-sm text-muted-foreground">No prices listed yet — just ask in the chat.</p>}
+          {cartLines.length > 0 && (
+            <div className="space-y-3 rounded-2xl bg-card p-4 shadow-card">
+              <p className="font-bold">Your order · {formatRand(cartTotal)}</p>
+              {cartLines.map((i) => (
+                <div key={i.id} className="flex items-center justify-between text-sm">
+                  <span>{cart[i.id]}× {i.name}</span>
+                  <button className="text-xs underline" onClick={() => setCart((c) => { const n = { ...c }; const q = n[i.id] ?? 0; if (q > 1) n[i.id] = q - 1; else delete n[i.id]; return n; })}>remove 1</button>
+                </div>
+              ))}
+              <p className="text-sm font-semibold">How will you pay?</p>
+              <div className="grid grid-cols-2 gap-2">
+                {(["cash", "payshap"] as const).map((m) => (
+                  <button key={m} className={cn("rounded-xl border-2 py-2 text-sm font-bold", payMethod === m ? "border-primary bg-primary text-primary-foreground" : "bg-background")} onClick={() => setPayMethod(m)}>
+                    {m === "cash" ? "💵 Cash" : "⚡ PayShap"}
+                  </button>
+                ))}
+              </div>
+              <Button className="w-full" disabled={ordering} onClick={submitOrder}>{ordering ? "Placing…" : "Place order & get receipt"}</Button>
+            </div>
+          )}
+          {receipts.length > 0 && (
+            <div className="space-y-2 pt-2">
+              <p className="text-sm font-bold">🧾 My receipts</p>
+              {receipts.map((r) => (
+                <button key={r.receiptNo} className="flex w-full justify-between rounded-xl bg-card px-3 py-2 text-left text-sm" onClick={() => setShowReceipt(r)}>
+                  <span>#{r.receiptNo} · {new Date(r.createdAt).toLocaleDateString()}</span>
+                  <span className="font-bold">{formatRand(r.total)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {showReceipt && (
+            <div className="fixed inset-0 z-50 grid place-items-center bg-ink/60 p-4" onClick={() => setShowReceipt(null)}>
+              <div className="w-full max-w-sm space-y-2" onClick={(e) => e.stopPropagation()}>
+                <Receipt r={showReceipt} />
+                <Button className="w-full" variant="outline" onClick={() => setShowReceipt(null)}>Close</Button>
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         <div className="flex-1 space-y-3 p-4">

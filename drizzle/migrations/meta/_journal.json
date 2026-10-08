@@ -78,6 +78,13 @@
       "when": 1791400813103,
       "tag": "0010_lock_definer_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1791466960869,
+      "tag": "0011_order_payments_receipts",
+      "breakpoints": true
     }
   ]
 }
