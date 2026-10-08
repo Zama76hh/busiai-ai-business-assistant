@@ -385,6 +385,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 const demoOrders: Order[] = [1, 2, 3, 4].map((i) => ({
   id: String(i), business_id: "", customer_phone: null, items: "1× Kota", total_zar: 35, status: "new", created_at: new Date().toISOString(),
+  customer_name: null, paid: false, payment_method: "cash", receipt_no: i,
 }));
 
 function exportCsv(list: Order[]) {

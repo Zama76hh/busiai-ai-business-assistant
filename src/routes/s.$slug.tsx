@@ -68,12 +68,12 @@ function ShopChat() {
     try { setReceipts(JSON.parse(localStorage.getItem(rKey) ?? "[]")); } catch { /* ignore */ }
   }, [rKey]);
   const cartLines = items.filter((i) => cart[i.id]);
-  const cartTotal = cartLines.reduce((t, i) => t + Number(i.price_zar) * cart[i.id], 0);
+  const cartTotal = cartLines.reduce((t, i) => t + Number(i.price_zar) * (cart[i.id] ?? 0), 0);
   async function submitOrder() {
     if (!cartLines.length || ordering) return;
     setOrdering(true);
     try {
-      const r = (await placeOrder({ data: { slug: business.slug!, paymentMethod: payMethod, items: cartLines.map((i) => ({ id: i.id, qty: cart[i.id] })) } })) as ReceiptData;
+      const r = (await placeOrder({ data: { slug: business.slug!, paymentMethod: payMethod, items: cartLines.map((i) => ({ id: i.id, qty: cart[i.id] ?? 1 })) } })) as ReceiptData;
       const next = [r, ...receipts].slice(0, 20);
       setReceipts(next);
       localStorage.setItem(rKey, JSON.stringify(next));
@@ -259,7 +259,7 @@ function ShopChat() {
               {cartLines.map((i) => (
                 <div key={i.id} className="flex items-center justify-between text-sm">
                   <span>{cart[i.id]}× {i.name}</span>
-                  <button className="text-xs underline" onClick={() => setCart((c) => { const n = { ...c }; if (n[i.id] > 1) n[i.id]--; else delete n[i.id]; return n; })}>remove 1</button>
+                  <button className="text-xs underline" onClick={() => setCart((c) => { const n = { ...c }; const q = n[i.id] ?? 0; if (q > 1) n[i.id] = q - 1; else delete n[i.id]; return n; })}>remove 1</button>
                 </div>
               ))}
               <p className="text-sm font-semibold">How will you pay?</p>
