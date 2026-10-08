@@ -236,3 +236,58 @@ export const getCustomerMessages = createServerFn({ method: "POST" })
       .limit(200);
     return rows ?? [];
   });
+
+const OrderInput = z.object({
+  slug: z.string().min(1).max(120),
+  items: z.array(z.object({ id: z.string().uuid(), qty: z.number().int().min(1).max(50) })).min(1).max(30),
+  paymentMethod: z.enum(["cash", "payshap"]),
+  customerName: z.string().max(60).optional(),
+});
+
+/** Customer places an order; prices are taken from the shop's own list on the server. */
+export const placeCustomerOrder = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => OrderInput.parse(input))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: business } = await supabaseAdmin
+      .from("businesses")
+      .select("id, name, location, whatsapp_number")
+      .eq("slug", data.slug)
+      .maybeSingle();
+    if (!business) throw new Error("Shop not found.");
+    const { data: menu } = await supabaseAdmin
+      .from("menu_items")
+      .select("id, name, price_zar, available")
+      .eq("business_id", business.id)
+      .in("id", data.items.map((i) => i.id));
+    const lines = data.items
+      .map((i) => {
+        const m = menu?.find((x) => x.id === i.id && x.available !== false);
+        return m ? { name: m.name, qty: i.qty, price: Number(m.price_zar) } : null;
+      })
+      .filter((l): l is { name: string; qty: number; price: number } => !!l);
+    if (!lines.length) throw new Error("Those items are not available.");
+    const total = lines.reduce((s, l) => s + l.qty * l.price, 0);
+    const { data: order, error } = await supabaseAdmin
+      .from("orders")
+      .insert({
+        business_id: business.id,
+        items: lines.map((l) => `${l.qty}× ${l.name}`).join(", ").slice(0, 2000),
+        total_zar: total,
+        payment_method: data.paymentMethod,
+        customer_name: data.customerName || null,
+      })
+      .select("id, receipt_no, created_at")
+      .single();
+    if (error) throw error;
+    return {
+      receiptNo: order.receipt_no,
+      createdAt: order.created_at,
+      shopName: business.name,
+      location: business.location,
+      payTo: data.paymentMethod === "payshap" ? business.whatsapp_number : null,
+      paymentMethod: data.paymentMethod,
+      lines,
+      total,
+    };
+  });
