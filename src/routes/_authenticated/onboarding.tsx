@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, Check, Plus, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -66,8 +66,20 @@ function Onboarding() {
   const [items, setItems] = useState<DraftItem[]>([]);
   const [draft, setDraft] = useState<DraftItem>({ name: "", price: "", detail: "" });
   const [language, setLanguage] = useState<AiLanguage>("both");
+  const [shapId, setShapId] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // prefill from what the owner entered at sign-up
+  useEffect(() => {
+    const bd = business.data;
+    if (!bd) return;
+    setName((v) => v || bd.name || "");
+    setOwner((v) => v || bd.owner_name || "");
+    setLocation((v) => v || bd.location || "");
+    setWhatsapp((v) => v || bd.whatsapp_number || "");
+    setShapId((v) => v || bd.payshap_id || "");
+  }, [business.data]);
 
   const t = getBusinessType(type);
 
@@ -96,6 +108,7 @@ function Onboarding() {
         owner_name: owner.trim() || null,
         location: location.trim() || null,
         whatsapp_number: whatsapp.trim() || null,
+        payshap_id: shapId.trim() || null,
         ai_language: language,
         onboarded_at: new Date().toISOString(),
       })
@@ -187,6 +200,11 @@ function Onboarding() {
               <div className="space-y-1.5">
                 <Label htmlFor="wa">Phone number</Label>
                 <Input id="wa" placeholder="071 234 5678" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="shap">Your PayShap number (optional)</Label>
+                <Input id="shap" inputMode="numeric" placeholder="e.g. 071 234 5678" value={shapId} onChange={(e) => setShapId(e.target.value)} />
+                <p className="text-xs text-muted-foreground">Customers paying your orders with PayShap send money here.</p>
               </div>
             </div>
             <Button size="xl" className="mt-6 w-full" onClick={() => setStep(3)} disabled={!name.trim()}>
