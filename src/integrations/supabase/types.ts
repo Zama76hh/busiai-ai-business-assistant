@@ -52,6 +52,7 @@ export type Database = {
           onboarded_at: string | null
           owner_id: string
           owner_name: string | null
+          payshap_id: string | null
           plan: Database["public"]["Enums"]["plan_tier"]
           replies_limit: number | null
           replies_used: number
@@ -74,6 +75,7 @@ export type Database = {
           onboarded_at?: string | null
           owner_id: string
           owner_name?: string | null
+          payshap_id?: string | null
           plan?: Database["public"]["Enums"]["plan_tier"]
           replies_limit?: number | null
           replies_used?: number
@@ -96,6 +98,7 @@ export type Database = {
           onboarded_at?: string | null
           owner_id?: string
           owner_name?: string | null
+          payshap_id?: string | null
           plan?: Database["public"]["Enums"]["plan_tier"]
           replies_limit?: number | null
           replies_used?: number
