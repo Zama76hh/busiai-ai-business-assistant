@@ -184,6 +184,23 @@ function Dashboard() {
               <option key={t.slug} value={t.slug}>{t.name}</option>
             ))}
           </select>
+          <label htmlFor="biz-loc" className="text-sm font-bold">Location</label>
+          <Input
+            id="biz-loc"
+            className="w-44"
+            placeholder="e.g. Hibiscus Coast"
+            defaultValue={b.location ?? ""}
+            onBlur={(e) => { const v = e.target.value.trim(); if (v !== (b.location ?? "")) update.mutate({ location: v || null }); }}
+          />
+          <label htmlFor="biz-shap" className="text-sm font-bold">PayShap number</label>
+          <Input
+            id="biz-shap"
+            className="w-40"
+            inputMode="numeric"
+            placeholder="e.g. 071 234 5678"
+            defaultValue={b.payshap_id ?? ""}
+            onBlur={(e) => { const v = e.target.value.trim(); if (v !== (b.payshap_id ?? "")) update.mutate({ payshap_id: v || null }); }}
+          />
         </section>
 
         <PaymentReceipts businessId={b.id} />
