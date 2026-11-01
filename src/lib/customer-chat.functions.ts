@@ -205,8 +205,8 @@ export const sendCustomerMessage = createServerFn({ method: "POST" })
     let orderTotal: number | null = null;
     const om = replyText.match(/ORDER:\s*(.+?)\s*-\s*TOTAL\s*R?\s*([\d.,]+)/i);
     if (om) {
-      orderItems = om[1].trim().slice(0, 500) || null;
-      orderTotal = Number(om[2].replace(/,/g, "."));
+      orderItems = om[1]?.trim().slice(0, 500) || null;
+      orderTotal = om[2] ? Number(om[2].replace(/,/g, ".")) : null;
       replyText = replyText.replace(om[0], "").trim();
     } else {
       const om2 = replyText.match(/ORDER:[^\n]*/i);
@@ -237,7 +237,7 @@ export const sendCustomerMessage = createServerFn({ method: "POST" })
         .split(",")
         .map((s) => {
           const mm = s.trim().match(/^(\d+)\s*[x×]\s*(.+)$/i);
-          return mm ? { qty: Number(mm[1]), name: mm[2].trim().toLowerCase() } : null;
+          return mm?.[1] && mm[2] ? { qty: Number(mm[1]), name: mm[2].trim().toLowerCase() } : null;
         })
         .filter((x): x is { qty: number; name: string } => !!x);
       let computed = 0;
