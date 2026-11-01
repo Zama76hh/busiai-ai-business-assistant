@@ -307,6 +307,7 @@ function Dashboard() {
                 <div key={o.id} className="flex items-center justify-between gap-2 rounded-xl bg-secondary px-3 py-2 text-sm">
                   <span className="min-w-0">
                     <span className="block truncate">{o.items}</span>
+                    {o.customer_name && <span className="block truncate text-xs text-muted-foreground">{o.customer_name}</span>}
                     <span className="text-xs text-muted-foreground">
                       {"receipt_no" in o && o.receipt_no ? `#${o.receipt_no} · ` : ""}
                       {"payment_method" in o && o.payment_method === "payshap" ? "⚡ PayShap" : "💵 Cash"}
