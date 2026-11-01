@@ -38,6 +38,8 @@ function AuthPage() {
   const [shopName, setShopName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [bizType, setBizType] = useState("");
+  const [location, setLocation] = useState("");
+  const [shapId, setShapId] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [checkEmail, setCheckEmail] = useState(false);
@@ -61,7 +63,7 @@ function AuthPage() {
         password,
         options: {
           emailRedirectTo: window.location.origin,
-          data: { business_name: shopName || "My Shop", whatsapp_number: whatsapp || null, business_type: bizType },
+          data: { business_name: shopName || "My Shop", whatsapp_number: whatsapp || null, business_type: bizType, location: location.trim() || null, payshap_id: shapId.trim() || null },
         },
       });
       setLoading(false);
@@ -122,8 +124,18 @@ function AuthPage() {
                   </div>
                 </>
               )}
-              <div className="space-y-1.5">
-                <Label htmlFor="email">Email</Label>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="loc">Where is your business?</Label>
+                    <Input id="loc" required placeholder="e.g. Hibiscus Coast" value={location} onChange={(e) => setLocation(e.target.value)} />
+                    <p className="text-xs text-muted-foreground">Customers use this to find you on Find a shop.</p>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="shap">Your PayShap number (optional)</Label>
+                    <Input id="shap" inputMode="numeric" placeholder="e.g. 071 234 5678" value={shapId} onChange={(e) => setShapId(e.target.value)} />
+                    <p className="text-xs text-muted-foreground">Customers paying your orders with PayShap send money here.</p>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="email">Email</Label>
                 <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
               </div>
               <div className="space-y-1.5">

@@ -73,7 +73,7 @@ export const sendCustomerMessage = createServerFn({ method: "POST" })
 
     const { data: thread, error: tErr } = await supabaseAdmin
       .from("chat_threads")
-      .select("id, business_id")
+      .select("id, business_id, customer_name")
       .eq("id", data.threadId)
       .eq("access_token", data.token)
       .maybeSingle();
@@ -147,6 +147,7 @@ export const sendCustomerMessage = createServerFn({ method: "POST" })
       `Only use prices and ${type.itemNoun.toLowerCase()} from this list. If something is not on the list, say you don't have it.`,
       list ? `Price list:\n${list}` : "The owner has not added prices yet — say you will confirm with the owner.",
       "Keep replies under 45 words, warm and practical. Plain text only, no markdown.",
+      "If you confirm an order, end your reply with one final line in exactly this format: ORDER: 2x Kota, 1x Coke - TOTAL R88. Use the real quantities, item names from the price list and the correct total. Add this line only when you confirm a real order — never for questions or bookings.",
     ].join("\n");
 
     const conversation = (history ?? [])
@@ -198,6 +199,23 @@ export const sendCustomerMessage = createServerFn({ method: "POST" })
     }
 
     replyText = replyText.trim();
+
+    // capture a confirmed order so it shows on the owner's Orders list
+    let orderItems: string | null = null;
+    let orderTotal: number | null = null;
+    const om = replyText.match(/ORDER:\s*(.+?)\s*-\s*TOTAL\s*R?\s*([\d.,]+)/i);
+    if (om) {
+      orderItems = om[1]?.trim().slice(0, 500) || null;
+      orderTotal = om[2] ? Number(om[2].replace(/,/g, ".")) : null;
+      replyText = replyText.replace(om[0], "").trim();
+    } else {
+      const om2 = replyText.match(/ORDER:[^\n]*/i);
+      if (om2) {
+        orderItems = om2[0].replace(/^ORDER:\s*/i, "").trim().slice(0, 500) || null;
+        replyText = replyText.replace(om2[0], "").trim();
+      }
+    }
+
     if (!replyText) return { reply: null };
     if (business.plan === "free") replyText += "\n\nPowered by busiAI Free";
 
@@ -212,6 +230,37 @@ export const sendCustomerMessage = createServerFn({ method: "POST" })
       .from("businesses")
       .update({ replies_used: business.replies_used + 1 })
       .eq("id", business.id);
+
+    if (orderItems) {
+      // total from the shop's own prices when every item matches the list
+      const wanted = orderItems
+        .split(",")
+        .map((s) => {
+          const mm = s.trim().match(/^(\d+)\s*[x×]\s*(.+)$/i);
+          return mm?.[1] && mm[2] ? { qty: Number(mm[1]), name: mm[2].trim().toLowerCase() } : null;
+        })
+        .filter((x): x is { qty: number; name: string } => !!x);
+      let computed = 0;
+      let allMatched = wanted.length > 0;
+      for (const w of wanted) {
+        const m = (items ?? []).find(
+          (i) => i.name.toLowerCase().includes(w.name) || w.name.includes(i.name.toLowerCase()),
+        );
+        if (m) computed += w.qty * Number(m.price_zar);
+        else allMatched = false;
+      }
+      let total = allMatched ? computed : orderTotal;
+      if (total === null || !Number.isFinite(total) || total < 0 || total > 100000) {
+        total = computed > 0 ? computed : 0;
+      }
+      await supabaseAdmin.from("orders").insert({
+        business_id: business.id,
+        items: orderItems,
+        total_zar: total,
+        payment_method: "cash",
+        customer_name: thread.customer_name || null,
+      });
+    }
 
     return { reply: replyText };
   });
@@ -251,7 +300,7 @@ export const placeCustomerOrder = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: business } = await supabaseAdmin
       .from("businesses")
-      .select("id, name, location, whatsapp_number")
+      .select("id, name, location, whatsapp_number, payshap_id")
       .eq("slug", data.slug)
       .maybeSingle();
     if (!business) throw new Error("Shop not found.");
@@ -285,7 +334,7 @@ export const placeCustomerOrder = createServerFn({ method: "POST" })
       createdAt: order.created_at,
       shopName: business.name,
       location: business.location,
-      payTo: data.paymentMethod === "payshap" ? business.whatsapp_number : null,
+      payTo: data.paymentMethod === "payshap" ? business.payshap_id || business.whatsapp_number : null,
       paymentMethod: data.paymentMethod,
       lines,
       total,

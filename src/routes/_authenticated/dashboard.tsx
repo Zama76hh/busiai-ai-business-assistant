@@ -184,6 +184,23 @@ function Dashboard() {
               <option key={t.slug} value={t.slug}>{t.name}</option>
             ))}
           </select>
+          <label htmlFor="biz-loc" className="text-sm font-bold">Location</label>
+          <Input
+            id="biz-loc"
+            className="w-44"
+            placeholder="e.g. Hibiscus Coast"
+            defaultValue={b.location ?? ""}
+            onBlur={(e) => { const v = e.target.value.trim(); if (v !== (b.location ?? "")) update.mutate({ location: v || null }); }}
+          />
+          <label htmlFor="biz-shap" className="text-sm font-bold">PayShap number</label>
+          <Input
+            id="biz-shap"
+            className="w-40"
+            inputMode="numeric"
+            placeholder="e.g. 071 234 5678"
+            defaultValue={b.payshap_id ?? ""}
+            onBlur={(e) => { const v = e.target.value.trim(); if (v !== (b.payshap_id ?? "")) update.mutate({ payshap_id: v || null }); }}
+          />
         </section>
 
         <PaymentReceipts businessId={b.id} />
@@ -307,6 +324,7 @@ function Dashboard() {
                 <div key={o.id} className="flex items-center justify-between gap-2 rounded-xl bg-secondary px-3 py-2 text-sm">
                   <span className="min-w-0">
                     <span className="block truncate">{o.items}</span>
+                    {o.customer_name && <span className="block truncate text-xs text-muted-foreground">{o.customer_name}</span>}
                     <span className="text-xs text-muted-foreground">
                       {"receipt_no" in o && o.receipt_no ? `#${o.receipt_no} · ` : ""}
                       {"payment_method" in o && o.payment_method === "payshap" ? "⚡ PayShap" : "💵 Cash"}
