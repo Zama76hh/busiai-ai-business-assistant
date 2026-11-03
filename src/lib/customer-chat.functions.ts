@@ -257,7 +257,10 @@ export const sendCustomerMessage = createServerFn({ method: "POST" })
         business_id: business.id,
         items: orderItems,
         total_zar: total,
-        payment_method: "cash",
+        // customers often say in chat how they'll pay — record PayShap when they say so
+        payment_method: /payshap|shap|ephayishap/i.test(data.message + " " + orderItems)
+          ? "payshap"
+          : "cash",
         customer_name: thread.customer_name || null,
       });
     }
