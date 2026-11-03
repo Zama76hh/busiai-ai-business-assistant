@@ -122,8 +122,6 @@ function AuthPage() {
                     <Label htmlFor="wa">Phone number</Label>
                     <Input id="wa" placeholder="071 234 5678" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} />
                   </div>
-                </>
-              )}
                   <div className="space-y-1.5">
                     <Label htmlFor="loc">Where is your business?</Label>
                     <Input id="loc" required placeholder="e.g. Hibiscus Coast" value={location} onChange={(e) => setLocation(e.target.value)} />
@@ -134,8 +132,10 @@ function AuthPage() {
                     <Input id="shap" inputMode="numeric" placeholder="e.g. 071 234 5678" value={shapId} onChange={(e) => setShapId(e.target.value)} />
                     <p className="text-xs text-muted-foreground">Customers paying your orders with PayShap send money here.</p>
                   </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="email">Email</Label>
+                </>
+              )}
+              <div className="space-y-1.5">
+                <Label htmlFor="email">Email</Label>
                 <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
               </div>
               <div className="space-y-1.5">
