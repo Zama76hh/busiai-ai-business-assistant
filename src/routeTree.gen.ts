@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as ShopsRouteImport } from './routes/shops'
+import { Route as AuthenticatedAccountCleanupRouteImport } from './routes/_authenticated/account-cleanup'
 import { Route as AuthenticatedChatsRouteImport } from './routes/_authenticated/chats'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
@@ -44,6 +45,12 @@ const ShopsRoute = ShopsRouteImport.update({
   path: '/shops',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAccountCleanupRoute =
+  AuthenticatedAccountCleanupRouteImport.update({
+    id: '/account-cleanup',
+    path: '/account-cleanup',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedChatsRoute = AuthenticatedChatsRouteImport.update({
   id: '/chats',
   path: '/chats',
@@ -76,6 +83,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/pricing': typeof PricingRoute
   '/shops': typeof ShopsRoute
+  '/account-cleanup': typeof AuthenticatedAccountCleanupRoute
   '/chats': typeof AuthenticatedChatsRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
@@ -87,6 +95,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/pricing': typeof PricingRoute
   '/shops': typeof ShopsRoute
+  '/account-cleanup': typeof AuthenticatedAccountCleanupRoute
   '/chats': typeof AuthenticatedChatsRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
@@ -100,6 +109,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/pricing': typeof PricingRoute
   '/shops': typeof ShopsRoute
+  '/_authenticated/account-cleanup': typeof AuthenticatedAccountCleanupRoute
   '/_authenticated/chats': typeof AuthenticatedChatsRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
@@ -113,6 +123,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/pricing'
     | '/shops'
+    | '/account-cleanup'
     | '/chats'
     | '/dashboard'
     | '/onboarding'
@@ -124,6 +135,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/pricing'
     | '/shops'
+    | '/account-cleanup'
     | '/chats'
     | '/dashboard'
     | '/onboarding'
@@ -136,6 +148,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/pricing'
     | '/shops'
+    | '/_authenticated/account-cleanup'
     | '/_authenticated/chats'
     | '/_authenticated/dashboard'
     | '/_authenticated/onboarding'
@@ -189,6 +202,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShopsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/account-cleanup': {
+      id: '/_authenticated/account-cleanup'
+      path: '/account-cleanup'
+      fullPath: '/account-cleanup'
+      preLoaderRoute: typeof AuthenticatedAccountCleanupRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/chats': {
       id: '/_authenticated/chats'
       path: '/chats'
@@ -228,6 +248,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAccountCleanupRoute: typeof AuthenticatedAccountCleanupRoute
   AuthenticatedChatsRoute: typeof AuthenticatedChatsRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
@@ -235,6 +256,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAccountCleanupRoute: AuthenticatedAccountCleanupRoute,
   AuthenticatedChatsRoute: AuthenticatedChatsRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
