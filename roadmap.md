@@ -7,6 +7,5 @@
 - [x] PayShap: required payment screenshot, live admin alerts, receipts on dashboard
 
 ## Open
-- [ ] Restore admin approvals for the next signup using a verified, explicitly designated email
-- [ ] Run security scans and address actionable findings; assess whether app alerts can sound for scan results
+- [ ] Review deep security scan results when available and fix applicable findings
 - [ ] Clarify cut-off request: "And when you sign up m…" (waiting on user)
