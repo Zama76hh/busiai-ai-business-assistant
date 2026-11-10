@@ -7,4 +7,5 @@
 - [x] PayShap: required payment screenshot, live admin alerts, receipts on dashboard
 
 ## Open
+- [ ] Review deep security scan results when available and fix applicable findings
 - [ ] Clarify cut-off request: "And when you sign up m…" (waiting on user)
