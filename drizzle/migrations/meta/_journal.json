@@ -99,6 +99,13 @@
       "when": 1794314499465,
       "tag": "0013_grant_admin_to_verified_designated_email",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1794314787281,
+      "tag": "0014_set_designated_admin_email",
+      "breakpoints": true
     }
   ]
 }

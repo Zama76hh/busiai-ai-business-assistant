@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Done
+- [x] Designate lesedisluleko123@gmail.com as admin after email verification; account signup still required
 - [x] Location on Find a shop
 - [x] Voice chat on customer chat page (needs a real-phone test)
 - [x] Owners can change their business type on the dashboard
