@@ -10,3 +10,5 @@
 ## Open
 - [ ] Review deep security scan results when available and fix applicable findings
 - [ ] Clarify cut-off request: "And when you sign up m…" (waiting on user)
+- [ ] Give new signups a 30-day free start on Hustler (R100) or Growth (R199), then standard pricing applies
+- [ ] Collect business town/city and street address and show the address with a Google Maps link
