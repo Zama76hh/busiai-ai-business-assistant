@@ -57,8 +57,10 @@ export type Database = {
           replies_limit: number | null
           replies_used: number
           slug: string | null
+          street_address: string | null
           subscription_expiry: string | null
           subscription_status: string
+          town_city: string | null
           updated_at: string
           whatsapp_number: string | null
         }
@@ -80,8 +82,10 @@ export type Database = {
           replies_limit?: number | null
           replies_used?: number
           slug?: string | null
+          street_address?: string | null
           subscription_expiry?: string | null
           subscription_status?: string
+          town_city?: string | null
           updated_at?: string
           whatsapp_number?: string | null
         }
@@ -103,8 +107,10 @@ export type Database = {
           replies_limit?: number | null
           replies_used?: number
           slug?: string | null
+          street_address?: string | null
           subscription_expiry?: string | null
           subscription_status?: string
+          town_city?: string | null
           updated_at?: string
           whatsapp_number?: string | null
         }
