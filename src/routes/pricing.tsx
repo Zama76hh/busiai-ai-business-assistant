@@ -31,7 +31,7 @@ function PricingPage() {
             1 chip sale = covered. Pick the plan that matches how busy your shop chat gets.
           </p>
           <p className="mt-3 inline-block rounded-full bg-primary px-4 py-1.5 text-sm font-bold text-primary-foreground">
-            🎉 Every new shop gets a 7-day free trial of Growth — no payment needed.
+            🎉 Every paid plan includes a 30-day free trial. No payment is needed to start.
           </p>
         </div>
         <div className="mt-16 lg:px-6">

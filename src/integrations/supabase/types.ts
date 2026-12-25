@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.17"
+    PostgrestVersion: "17.1"
   }
   public: {
     Tables: {
@@ -22,6 +22,7 @@ export type Database = {
           slug: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           item_noun: string
           name: string
@@ -64,6 +65,7 @@ export type Database = {
           updated_at: string
           whatsapp_number: string | null
         }
+        ComputedFields: never
         Insert: {
           after_hours_messages?: number
           ai_enabled?: boolean
@@ -134,6 +136,7 @@ export type Database = {
           sender: string
           thread_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           business_id: string
@@ -179,6 +182,7 @@ export type Database = {
           lang: string
           last_message_at: string
         }
+        ComputedFields: never
         Insert: {
           access_token?: string
           business_id: string
@@ -217,6 +221,7 @@ export type Database = {
           name: string
           price_zar: number
         }
+        ComputedFields: never
         Insert: {
           available?: boolean
           business_id: string
@@ -259,6 +264,7 @@ export type Database = {
           status: string
           total_zar: number
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           created_at?: string
@@ -308,6 +314,7 @@ export type Database = {
           status: string
           transaction_reference: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           approved_at?: string | null
@@ -353,6 +360,7 @@ export type Database = {
           tier: Database["public"]["Enums"]["plan_tier"]
           whatsapp_numbers: number
         }
+        ComputedFields: never
         Insert: {
           menu_items_limit?: number | null
           name: string
@@ -381,6 +389,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]

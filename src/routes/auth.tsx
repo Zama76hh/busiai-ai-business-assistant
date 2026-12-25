@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { getPlan, formatRand } from "@/lib/plans";
+import { getPlan, getTrialDaysForTier, formatRand } from "@/lib/plans";
 import { SiteHeader } from "@/components/SiteHeader";
 import { BUSINESS_TYPES } from "@/lib/business-types";
 
@@ -63,7 +63,7 @@ function AuthPage() {
         password,
         options: {
           emailRedirectTo: window.location.origin,
-          data: { business_name: shopName || "My Shop", whatsapp_number: whatsapp || null, business_type: bizType, location: location.trim() || null, payshap_id: shapId.trim() || null },
+          data: { business_name: shopName || "My Shop", whatsapp_number: whatsapp || null, business_type: bizType, location: location.trim() || null, payshap_id: shapId.trim() || null, plan: plan ?? "free" },
         },
       });
       setLoading(false);
@@ -84,8 +84,7 @@ function AuthPage() {
       <main className="mx-auto flex max-w-md flex-col px-4 py-12">
         {chosen && chosen.tier !== "free" && (
           <div className="mb-6 rounded-2xl border border-primary/30 bg-primary/10 p-4 text-sm">
-            You picked <strong>{chosen.name}</strong> — {formatRand(chosen.price)}/month. Create your
-            account, then pay instantly with PayShap from your dashboard.
+            You picked <strong>{chosen.name}</strong> — {formatRand(chosen.price)}/month. Your first {getTrialDaysForTier(chosen.tier)} days are free. After that, your shop returns to Free unless your PayShap payment is approved.
           </div>
         )}
         <div className="rounded-3xl border bg-card p-6 shadow-card sm:p-8">
@@ -94,7 +93,9 @@ function AuthPage() {
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {mode === "signup"
-              ? "Free to start. 50 replies on the house."
+              ? chosen && chosen.tier !== "free"
+                ? `Your ${getTrialDaysForTier(chosen.tier)}-day ${chosen.name} trial starts when you create your account. No payment is needed now.`
+                : "Free to start. 50 replies on the house."
               : "Sign in to see today's orders and replies."}
           </p>
 

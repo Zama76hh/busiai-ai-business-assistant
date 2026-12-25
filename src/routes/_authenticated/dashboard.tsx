@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Copy, Download, Lock, MessageSquare, Plus, Power, Sparkles, TrendingUp, Wand2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/SiteHeader";
+import { FirstVisitTutorial } from "@/components/FirstVisitTutorial";
 import { PricingCards } from "@/components/PricingCards";
 import { UpgradeModal } from "@/components/UpgradeModal";
 import { ChatInbox, ShareShopCard } from "@/components/ChatInbox";
@@ -94,7 +95,7 @@ function Dashboard() {
     if (limit?.isFree && limit.limitHit && !dismissed) setShowUpgrade(true);
   }, [limit?.isFree, limit?.limitHit, dismissed]);
 
-  // When a Growth trial expires, move the shop back to Free.
+  // When a paid-plan trial expires, move the shop back to Free.
   useEffect(() => {
     if (b && b.subscription_status === "trial" && daysLeft === 0 && b.plan !== "free") {
       update.mutate({ plan: "free", subscription_status: "expired", replies_limit: 50 });
@@ -152,22 +153,25 @@ function Dashboard() {
             <p className="text-sm text-muted-foreground">Howzit, sharp sharp</p>
             <h1 className="text-3xl font-extrabold">{b.name}</h1>
           </div>
-          <span
-            className={cn(
-              "rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide",
-              tier === "free" ? "bg-muted text-muted-foreground" : "bg-primary text-primary-foreground",
-            )}
-          >
-            {plan.name} plan · {formatRand(plan.price)}/mo
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={cn(
+                "rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide",
+                tier === "free" ? "bg-muted text-muted-foreground" : "bg-primary text-primary-foreground",
+              )}
+            >
+              {plan.name} plan · {formatRand(plan.price)}/mo
+            </span>
+            <FirstVisitTutorial userId={user.id} />
+          </div>
         </div>
 
         {b.subscription_status === "trial" && daysLeft > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border-2 border-primary bg-primary/10 p-4">
             <p className="text-sm font-bold">
-              🎉 Free Growth trial — {daysLeft} day{daysLeft === 1 ? "" : "s"} left. Pay with PayShap before it ends to keep 1,200 replies.
+              🎉 Free {getPlan(b.plan).name} trial — {daysLeft} day{daysLeft === 1 ? "" : "s"} left. Your shop returns to Free after the trial unless your PayShap payment is approved.
             </p>
-            <Button size="sm" onClick={() => setShowUpgrade(true)}>Keep Growth</Button>
+            <Button size="sm" onClick={() => setShowUpgrade(true)}>Keep {getPlan(b.plan).name}</Button>
           </div>
         )}
 

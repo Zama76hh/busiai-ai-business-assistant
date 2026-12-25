@@ -113,6 +113,13 @@
       "when": 1794396068013,
       "tag": "0015_first_month_trial_business_address",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798231154213,
+      "tag": "0016_all_paid_plans_30_day_trial",
+      "breakpoints": true
     }
   ]
 }

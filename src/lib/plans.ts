@@ -98,9 +98,14 @@ export const PLANS: Plan[] = [
 export const getPlan = (tier: PlanTier): Plan =>
   PLANS.find((p) => p.tier === tier) ?? (PLANS[0] as Plan);
 
-export const TRIAL_DAYS = 7;
+export const TRIAL_DAYS = 30;
 
-/** Days left on a Growth free trial (0 when expired or not on trial). */
+/** Paid subscriptions get one free month; Free is already no-cost. */
+export function getTrialDaysForTier(tier: PlanTier): number {
+  return tier === "free" ? 0 : TRIAL_DAYS;
+}
+
+/** Days left on a paid-plan free trial (0 when expired or not on trial). */
 export function trialDaysLeft(b: { subscription_status: string; subscription_expiry: string | null }): number {
   if (b.subscription_status !== "trial" || !b.subscription_expiry) return 0;
   const ms = new Date(b.subscription_expiry + "T23:59:59").getTime() - Date.now();
