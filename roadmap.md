@@ -10,5 +10,7 @@
 ## Open
 - [ ] Review deep security scan results when available and fix applicable findings
 - [ ] Clarify cut-off request: "And when you sign up m…" (waiting on user)
-- [ ] Give new signups a 30-day free start on Hustler (R100) or Growth (R199), then standard pricing applies
+- [ ] Confirm which paid price to omit so the plan list has five choices including Free; then align plan names/features
+- [ ] Verify the 30-day trial on every paid plan in the final plan list
+- [ ] Verify the first-visit app tour and its dashboard replay button
 - [ ] Collect business town/city and street address and show the address with a Google Maps link
